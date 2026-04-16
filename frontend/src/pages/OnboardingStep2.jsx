@@ -105,6 +105,7 @@ export default function OnboardingStep2() {
       subject: currentQ.subject,
       selectedAnswer: opt,
       correct: opt !== null && opt === currentQ.correctAnswer,
+      difficulty: currentQ.difficulty,
     };
   }
 
@@ -138,15 +139,14 @@ export default function OnboardingStep2() {
 
     try {
       console.log('[Step2] Submit started. Total answers:', finalAnswers.length);
-      console.log('[Step2] Answers:', JSON.stringify(finalAnswers));
 
       // Load data files
-      console.log('[Step2] Loading weightage + prerequisites JSON...');
+      console.log('[Step2] Loading data files...');
       const [weightageData, prerequisites] = await Promise.all([
         loadData('weightage'),
         loadData('prerequisites'),
       ]);
-      console.log('[Step2] Data loaded. Subjects in weightage:', Object.keys(weightageData));
+      console.log('[Step2] Data loaded. Subjects:', Object.keys(weightageData));
 
       // 1. Diagnostic agent → heatmap + subject scores
       console.log('[Step2] Calling diagnostic agent...');
@@ -155,20 +155,7 @@ export default function OnboardingStep2() {
       const { heatmap } = diagnosticResult;
       if (!heatmap) throw new Error('Diagnostic agent returned no heatmap');
 
-      // 2. Planner agent → day-by-day plan
-      console.log('[Step2] Calling planner agent. exam_date:', profile?.exam_date, 'hours:', profile?.hours_per_day);
-      const planResult = await runPlannerAgent(
-        heatmap,
-        profile?.exam_date,
-        weightageData,
-        profile?.hours_per_day || 4,
-        prerequisites
-      );
-      console.log('[Step2] Plan result. totalDays:', planResult.totalDays, 'plan entries:', planResult.plan?.length);
-      if (!planResult.plan || planResult.plan.length === 0) throw new Error('Planner agent returned empty plan');
-
-      // 3. Save chapter_mastery rows
-      console.log('[Step2] Building chapter_mastery rows...');
+      // 2. Build chapter_mastery rows
       const masteryRows = [];
       for (const [subject, chapters] of Object.entries(heatmap)) {
         for (const [chapter, level] of Object.entries(chapters)) {
@@ -182,13 +169,28 @@ export default function OnboardingStep2() {
         }
       }
       console.log('[Step2] Saving', masteryRows.length, 'chapter_mastery rows...');
+
+      // 3. Save chapter_mastery — delete existing rows first, then insert fresh
+      await supabase.from('chapter_mastery').delete().eq('student_id', user.id);
       const { error: masteryError } = await supabase
         .from('chapter_mastery')
-        .upsert(masteryRows, { onConflict: 'student_id,chapter' });
-      if (masteryError) throw new Error('chapter_mastery save failed: ' + masteryError.message);
+        .insert(masteryRows);
+      if (masteryError) throw new Error('chapter_mastery insert failed: ' + masteryError.message);
       console.log('[Step2] chapter_mastery saved OK');
 
-      // 4. Save study_plan rows
+      // 4. Planner agent → day-by-day plan (AFTER mastery is saved)
+      console.log('[Step2] Calling planner agent. exam_date:', profile?.exam_date);
+      const planResult = await runPlannerAgent(
+        heatmap,
+        profile?.exam_date,
+        weightageData,
+        profile?.hours_per_day || 4,
+        prerequisites
+      );
+      console.log('[Step2] Plan result. Days:', planResult.plan?.length, 'totalDays:', planResult.totalDays);
+      if (!planResult.plan || planResult.plan.length === 0) throw new Error('Planner returned empty plan');
+
+      // 5. Save study_plan — delete existing, insert in batches of 50
       const planRows = (planResult.plan || []).map(item => ({
         student_id: user.id,
         day_number: item.day_number,
@@ -203,25 +205,28 @@ export default function OnboardingStep2() {
         status: 'pending',
       }));
       console.log('[Step2] Saving', planRows.length, 'study_plan rows...');
-      const { error: planError } = await supabase
-        .from('study_plan')
-        .upsert(planRows, { onConflict: 'student_id,day_number' });
-      if (planError) throw new Error('study_plan save failed: ' + planError.message);
+      await supabase.from('study_plan').delete().eq('student_id', user.id);
+      for (let i = 0; i < planRows.length; i += 50) {
+        const batch = planRows.slice(i, i + 50);
+        const { error: planError } = await supabase.from('study_plan').insert(batch);
+        if (planError) throw new Error('study_plan insert failed: ' + planError.message);
+      }
       console.log('[Step2] study_plan saved OK');
 
-      // 5. Mark diagnostic complete
-      console.log('[Step2] Updating profile diagnostic_complete = true...');
+      // 6. Mark diagnostic complete (non-blocking if column missing)
+      console.log('[Step2] Marking diagnostic complete...');
       const { error: profileError } = await supabase
         .from('profiles')
         .update({ diagnostic_complete: true })
         .eq('id', user.id);
-      if (profileError) throw new Error('profiles update failed: ' + profileError.message);
-      console.log('[Step2] Profile updated OK. Navigating to /onboarding/step3...');
+      if (profileError) console.warn('[Step2] profiles update warning:', profileError.message);
+      else console.log('[Step2] Profile updated OK');
 
+      console.log('[Step2] All done — navigating to /onboarding/step3');
       navigate('/onboarding/step3');
     } catch (err) {
       console.error('[Step2] Submit FAILED:', err.message, err);
-      setError('Something went wrong: ' + err.message + '. Check browser console for details.');
+      setError(err.message);
       setSubmitting(false);
     }
   }
@@ -356,14 +361,13 @@ export default function OnboardingStep2() {
       {error && (
         <div
           data-testid="submit-error"
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-red-200 text-red-700 text-sm font-sans px-5 py-3 rounded-full shadow-lg"
-          style={{ whiteSpace: 'nowrap' }}
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-full mx-4 flex items-start gap-3 bg-white border border-red-200 text-red-700 text-sm font-sans px-5 py-4 rounded-2xl shadow-xl"
         >
-          <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
-          {error}
+          <span className="w-2 h-2 rounded-full bg-red-500 shrink-0 mt-1" />
+          <span className="flex-1 leading-relaxed">{error}</span>
           <button
             onClick={() => setError('')}
-            className="ml-2 text-xs underline text-red-600 hover:text-red-800"
+            className="shrink-0 text-xs underline text-red-600 hover:text-red-800"
           >
             Dismiss
           </button>

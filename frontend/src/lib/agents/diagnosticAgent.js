@@ -1,28 +1,22 @@
 import runAgent from '../agent';
-import { loadData } from '../dataLoader';
 
 export const runDiagnosticAgent = async (answers) => {
-  const weightageData = await loadData('weightage');
+  // answers already contain correct:true/false + difficulty — no need to send full weightageData
 
   const systemPrompt = `You are an expert JEE diagnostic evaluator.
 
-You will receive student answers to 20 diagnostic questions.
-Each answer has: chapter, subject, selectedAnswer (or null if skipped).
-Compare with correct answers from the weightage data provided.
+Classify each chapter's mastery level based on the student's answer.
 
-Classify each chapter as exactly one of:
-- "gap": wrong answer or skipped
-- "weak": answered but only partially correct concepts shown
-- "moderate": correct answer on a medium question
-- "strong": correct answer on a hard question
+Classification rules (apply in order):
+1. selectedAnswer is null (skipped) → "gap"
+2. correct is false → "gap"
+3. correct is true, difficulty "easy" → "moderate"
+4. correct is true, difficulty "medium" → "moderate"
+5. correct is true, difficulty "hard" → "strong"
 
-Rules:
-1. Be strict. If unsure between gap and weak, choose gap.
-2. Every chapter in input must appear in output.
-3. Return ONLY valid JSON starting with { and ending with }
-4. No text before or after the JSON.
+subjectScores: percentage of questions answered correctly per subject (0–100).
 
-Return this exact format:
+Return ONLY valid JSON starting with { and ending with }:
 {
   "heatmap": {
     "Physics": { "Chapter Name": "gap" },
@@ -36,5 +30,5 @@ Return this exact format:
   }
 }`;
 
-  return runAgent(systemPrompt, { answers, weightageData });
+  return runAgent(systemPrompt, { answers });
 };
