@@ -1,18 +1,38 @@
-import runAgent from '@/lib/agent';
+import runAgent from '../agent';
+import weightageData from '../../data/weightage.json';
 
-/**
- * diagnosticAgent
- * Analyses a student's answers on the 20-question diagnostic test.
- * Returns chapter-level mastery scores and weak area summary.
- *
- * @param {object} input
- * @param {Array}  input.answers       - [{chapter, subject, correct: boolean}]
- * @param {string} input.examDate      - ISO date string
- * @param {number} input.hoursPerDay   - Daily study hours
- * @returns {Promise<object>} { chapterMastery: {...}, weakSubjects: [...], summary: string }
- */
-export async function diagnosticAgent(input) {
-  // Prompt to be filled in next step
-  const systemPrompt = ``;
-  return runAgent(systemPrompt, input);
-}
+export const runDiagnosticAgent = async (answers) => {
+  const systemPrompt = `You are an expert JEE diagnostic evaluator.
+
+You will receive student answers to 20 diagnostic questions.
+Each answer has: chapter, subject, selectedAnswer (or null if skipped).
+Compare with correct answers from the weightage data provided.
+
+Classify each chapter as exactly one of:
+- "gap": wrong answer or skipped
+- "weak": answered but only partially correct concepts shown
+- "moderate": correct answer on a medium question
+- "strong": correct answer on a hard question
+
+Rules:
+1. Be strict. If unsure between gap and weak, choose gap.
+2. Every chapter in input must appear in output.
+3. Return ONLY valid JSON starting with { and ending with }
+4. No text before or after the JSON.
+
+Return this exact format:
+{
+  "heatmap": {
+    "Physics": { "Chapter Name": "gap" },
+    "Chemistry": { "Chapter Name": "weak" },
+    "Maths": { "Chapter Name": "strong" }
+  },
+  "subjectScores": {
+    "Physics": 43,
+    "Chemistry": 28,
+    "Maths": 61
+  }
+}`;
+
+  return runAgent(systemPrompt, { answers, weightageData });
+};
