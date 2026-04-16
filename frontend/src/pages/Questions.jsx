@@ -214,8 +214,11 @@ export default function Questions() {
       // 6. Navigate to result
       navigate('/result', {
         state: {
+          chapter,
+          subject,
           score,
           totalQuestions:       questions.length,
+          masteryScore:         adaptiveResult.masteryScore,
           masteryUpdate:        adaptiveResult.masteryUpdate,
           specificStruggle:     adaptiveResult.specificStruggle,
           strongConcepts:       adaptiveResult.strongConcepts || [],
