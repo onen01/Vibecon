@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth, signOut } from '@/context/AuthContext';
 import { LogOut, BookOpen, Map, BarChart2 } from 'lucide-react';
 
@@ -31,14 +31,20 @@ export default function AppLayout({ children }) {
           {/* Nav links */}
           <div className="hidden sm:flex items-center gap-1 flex-1">
             {NAV_LINKS.map(({ to, label, icon: Icon }) => (
-              <Link
+              <NavLink
                 key={to}
                 to={to}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-sans font-medium text-ink-muted hover:text-ink hover:bg-surface-secondary transition-colors"
+                className={({ isActive }) =>
+                  `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-sans font-medium transition-colors ${
+                    isActive
+                      ? 'text-brand-400 bg-brand-50 font-semibold'
+                      : 'text-ink-muted hover:text-ink hover:bg-surface-secondary'
+                  }`
+                }
               >
                 <Icon size={14} strokeWidth={1.5} />
                 {label}
-              </Link>
+              </NavLink>
             ))}
           </div>
 

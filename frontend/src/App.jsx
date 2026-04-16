@@ -9,6 +9,7 @@ import OnboardingStep2 from "@/pages/OnboardingStep2";
 import OnboardingStep3 from "@/pages/OnboardingStep3";
 import Today from "@/pages/Today";
 import Questions from "@/pages/Questions";
+import Result from "@/pages/Result";
 import Roadmap from "@/pages/Roadmap";
 import Progress from "@/pages/Progress";
 import Settings from "@/pages/Settings";
@@ -31,6 +32,7 @@ function App() {
           {/* Today — protected + navbar */}
           <Route path="/today"     element={<ProtectedRoute><AppLayout><Today /></AppLayout></ProtectedRoute>} />
           <Route path="/questions" element={<ProtectedRoute><AppLayout><Questions /></AppLayout></ProtectedRoute>} />
+          <Route path="/result"    element={<ProtectedRoute><AppLayout><Result /></AppLayout></ProtectedRoute>} />
 
           {/* App — protected + navbar */}
           <Route path="/roadmap"  element={<ProtectedRoute><AppLayout><Roadmap /></AppLayout></ProtectedRoute>} />
