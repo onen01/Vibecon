@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Brain, Map, MessageSquare } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 const HERO_3D = 'https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/4efa4736d9b58a133882b4458a2bd752a07aee0829c4237e611d30a281fc11ba.png';
 const TEXTURE = 'https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/d85f6c74b126a8231cf3e97bac4d95539e7908957e778a68817cbbeb0cc593ba.png';
@@ -23,6 +24,14 @@ const FEATURES = [
 ];
 
 export default function Landing() {
+  const { session, loading } = useAuth();
+
+  // Redirect logged-in users straight to the app
+  if (!loading && session) return <Navigate to="/today" replace />;
+
+  // While resolving session, show nothing (avoids flash of login buttons)
+  if (loading) return null;
+
   return (
     <div className="min-h-screen bg-canvas">
 

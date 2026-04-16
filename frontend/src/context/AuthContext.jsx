@@ -33,6 +33,10 @@ export function AuthProvider({ children }) {
   );
 }
 
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
