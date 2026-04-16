@@ -84,20 +84,28 @@ async def get_status_checks():
 @api_router.post("/ai/proxy", response_model=AIProxyResponse)
 async def ai_proxy(request: AIProxyRequest):
     """Proxy endpoint for Claude AI calls — avoids browser CORS restrictions."""
+    from fastapi import HTTPException
     api_key = os.environ.get('EMERGENT_LLM_KEY')
     session_id = str(uuid.uuid4())
 
-    chat = LlmChat(
-        api_key=api_key,
-        session_id=session_id,
-        system_message=request.system_prompt,
-    ).with_model("anthropic", "claude-4-sonnet-20250514")
+    try:
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=session_id,
+            system_message=request.system_prompt,
+        ).with_model("anthropic", "claude-4-sonnet-20250514")
 
-    user_msg = UserMessage(text=request.user_message)
-    response_text = await chat.send_message(user_msg)
+        user_msg = UserMessage(text=request.user_message)
+        response_text = await chat.send_message(user_msg)
 
-    logger.info(f"[AI proxy] session={session_id} response_len={len(response_text)}")
-    return AIProxyResponse(text=response_text)
+        logger.info(f"[AI proxy] session={session_id} response_len={len(response_text)}")
+        return AIProxyResponse(text=response_text)
+    except Exception as e:
+        error_msg = str(e)
+        logger.error(f"[AI proxy] FAILED session={session_id}: {error_msg}")
+        if "Budget has been exceeded" in error_msg or "budget" in error_msg.lower():
+            raise HTTPException(status_code=402, detail="AI key budget exhausted. Go to Profile → Universal Key → Add Balance.")
+        raise HTTPException(status_code=500, detail=f"AI call failed: {error_msg}")
 
 # Include the router in the main app
 app.include_router(api_router)

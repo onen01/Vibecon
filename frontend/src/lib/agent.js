@@ -20,8 +20,9 @@ const runAgent = async (systemPrompt, userInput) => {
   });
 
   if (!response.ok) {
-    const errText = await response.text().catch(() => response.status);
-    throw new Error('Agent proxy failed: ' + errText);
+    const errData = await response.json().catch(() => ({ detail: response.status }));
+    const detail = errData.detail || response.status;
+    throw new Error(detail);
   }
 
   const data = await response.json();
