@@ -6,6 +6,20 @@ import { runQuestionGenerator } from '@/lib/agents/questionGenerator';
 import { runAdaptiveEngine } from '@/lib/agents/adaptiveEngine';
 import { Loader2, Check, X } from 'lucide-react';
 
+// ── localStorage keys ──────────────────────────────────────────────────────
+
+const LS_CHAPTER   = 'qs_chapter';
+const LS_QUESTIONS = 'qs_questions';
+const LS_ANSWERS   = 'qs_answers';    // submitted answers array
+const LS_IDX       = 'qs_current_idx';
+const LS_SELECTED  = 'qs_selected';   // selected option on current question
+const LS_SUBMITTED = 'qs_is_submitted'; // whether current Q was already submitted
+
+function clearSession() {
+  [LS_CHAPTER, LS_QUESTIONS, LS_ANSWERS, LS_IDX, LS_SELECTED, LS_SUBMITTED]
+    .forEach(k => localStorage.removeItem(k));
+}
+
 const LABELS = ['A', 'B', 'C', 'D'];
 
 function optionText(q, label) {
@@ -15,9 +29,9 @@ function optionText(q, label) {
 // ── component ──────────────────────────────────────────────────────────────
 
 export default function Questions() {
-  const { user }    = useAuth();
-  const location    = useLocation();
-  const navigate    = useNavigate();
+  const { user }   = useAuth();
+  const location   = useLocation();
+  const navigate   = useNavigate();
   const { chapter, subject, masteryLevel, mode, taskId } = location.state || {};
 
   const [questions,      setQuestions]      = useState([]);
@@ -25,31 +39,99 @@ export default function Questions() {
   const [selectedOption, setSelectedOption] = useState(null);
   const [submitted,      setSubmitted]      = useState(false);
   const [sessionAnswers, setSessionAnswers] = useState([]);
-  const [phase,          setPhase]          = useState('generating'); // 'generating' | 'quiz' | 'finishing'
+  const [phase,          setPhase]          = useState('generating');
   const [error,          setError]          = useState('');
 
-  // ── Generate questions on mount ───────────────────────────────────────────
+  // ── Init ─────────────────────────────────────────────────────────────────
 
   useEffect(() => {
-    if (!chapter) return;
-    runQuestionGenerator(chapter, subject, masteryLevel)
-      .then(result => {
-        setQuestions(result.questions || []);
+    if (!user || !chapter) return;
+
+    async function init() {
+      const today = new Date().toISOString().split('T')[0];
+
+      // 1. Check if backend already has a completed session for today
+      const { data: existingSession } = await supabase
+        .from('daily_sessions')
+        .select('id')
+        .eq('student_id', user.id)
+        .eq('chapter', chapter)
+        .eq('session_date', today)
+        .maybeSingle();
+
+      if (existingSession) {
+        console.log('[Questions] Session already saved — skipping localStorage, going to /today');
+        clearSession();
+        navigate('/today', { replace: true });
+        return;
+      }
+
+      // 2. Try restoring from localStorage
+      const savedChapter = localStorage.getItem(LS_CHAPTER);
+
+      if (savedChapter === chapter) {
+        const rawQs      = localStorage.getItem(LS_QUESTIONS);
+        const rawAnswers = localStorage.getItem(LS_ANSWERS);
+        const rawIdx     = localStorage.getItem(LS_IDX);
+        const rawSel     = localStorage.getItem(LS_SELECTED);
+        const rawSub     = localStorage.getItem(LS_SUBMITTED);
+
+        if (rawQs) {
+          const restoredQs      = JSON.parse(rawQs);
+          const restoredAnswers = JSON.parse(rawAnswers || '[]');
+          const restoredIdx     = parseInt(rawIdx || '0', 10);
+          const restoredSel     = rawSel || null;
+          const restoredSub     = rawSub === 'true';
+
+          setQuestions(restoredQs);
+          setSessionAnswers(restoredAnswers);
+          setCurrentIdx(restoredIdx);
+          setSelectedOption(restoredSel);
+          setSubmitted(restoredSub);
+          setPhase('quiz');
+
+          console.log('[Questions] Restored from localStorage. Q:', restoredIdx + 1, 'answered:', restoredAnswers.length);
+          return;
+        }
+      }
+
+      // 3. Generate fresh questions
+      console.log('[Questions] Generating fresh questions...');
+      try {
+        const result = await runQuestionGenerator(chapter, subject, masteryLevel);
+        const qs = result.questions || [];
+
+        setQuestions(qs);
         setPhase('quiz');
-      })
-      .catch(err => {
+
+        localStorage.setItem(LS_CHAPTER,   chapter);
+        localStorage.setItem(LS_QUESTIONS, JSON.stringify(qs));
+        localStorage.setItem(LS_ANSWERS,   JSON.stringify([]));
+        localStorage.setItem(LS_IDX,       '0');
+
+        console.log('[Questions] Generated', qs.length, 'questions, saved to localStorage');
+      } catch (err) {
         setError('Failed to generate questions: ' + err.message);
         setPhase('quiz');
-      });
-  }, []);
+      }
+    }
+
+    init();
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
-  const currentQ  = questions[currentIdx];
-  const isLast    = currentIdx === questions.length - 1;
-  const progress  = questions.length > 0 ? ((currentIdx + 1) / questions.length) * 100 : 0;
+  const currentQ = questions[currentIdx];
+  const isLast   = currentIdx === questions.length - 1;
+  const progress = questions.length > 0 ? ((currentIdx + 1) / questions.length) * 100 : 0;
 
   // ── Handlers ──────────────────────────────────────────────────────────────
+
+  function handleSelect(label) {
+    setSelectedOption(label);
+    localStorage.setItem(LS_SELECTED, label);
+    localStorage.setItem(LS_IDX, String(currentIdx));
+  }
 
   function handleSubmit() {
     const answer = {
@@ -65,25 +147,33 @@ export default function Questions() {
     setSessionAnswers(newAnswers);
     setSubmitted(true);
 
-    // If last question, finishing will be triggered on "See Results" click
-    // (not immediately, so student can read the feedback)
+    // Persist — both answers array and submitted flag
+    localStorage.setItem(LS_ANSWERS,   JSON.stringify(newAnswers));
+    localStorage.setItem(LS_SUBMITTED, 'true');
   }
 
   function handleNext() {
     if (isLast) {
-      // Trigger finish after student reads last feedback
       finishSession([...sessionAnswers]);
     } else {
-      setCurrentIdx(i => i + 1);
+      const nextIdx = currentIdx + 1;
+      setCurrentIdx(nextIdx);
       setSelectedOption(null);
       setSubmitted(false);
+
+      localStorage.setItem(LS_IDX,       String(nextIdx));
+      localStorage.setItem(LS_SELECTED,  '');
+      localStorage.setItem(LS_SUBMITTED, 'false');
     }
   }
+
+  // ── Finish session ────────────────────────────────────────────────────────
 
   async function finishSession(allAnswers) {
     setPhase('finishing');
     try {
       const score = allAnswers.filter(a => a.isCorrect).length;
+      const today = new Date().toISOString().split('T')[0];
 
       // 1. Adaptive engine
       console.log('[Questions] Calling adaptive engine. score:', score);
@@ -91,8 +181,6 @@ export default function Questions() {
         chapter, subject, allAnswers, { masteryLevel, mode }
       );
       console.log('[Questions] Adaptive result:', JSON.stringify(adaptiveResult));
-
-      const today = new Date().toISOString().split('T')[0];
 
       // 2. Save daily_sessions
       await supabase.from('daily_sessions').insert({
@@ -118,7 +206,7 @@ export default function Questions() {
         .eq('student_id', user.id)
         .eq('chapter', chapter);
 
-      // 4. Update study_plan status = completed
+      // 4. Mark study_plan completed
       if (taskId) {
         await supabase
           .from('study_plan')
@@ -126,18 +214,22 @@ export default function Questions() {
           .eq('id', taskId);
       }
 
-      // 5. Navigate to result
+      // 5. Clear localStorage — backend is now source of truth
+      clearSession();
+      console.log('[Questions] localStorage cleared — session saved to backend');
+
+      // 6. Navigate to result
       navigate('/result', {
         state: {
           score,
-          totalQuestions:      questions.length,
-          masteryUpdate:       adaptiveResult.masteryUpdate,
-          specificStruggle:    adaptiveResult.specificStruggle,
-          strongConcepts:      adaptiveResult.strongConcepts || [],
-          weakConcepts:        adaptiveResult.weakConcepts || [],
-          decision:            adaptiveResult.decision,
-          tomorrowFocus:       adaptiveResult.tomorrowFocus,
-          tomorrowReason:      adaptiveResult.tomorrowReason,
+          totalQuestions:       questions.length,
+          masteryUpdate:        adaptiveResult.masteryUpdate,
+          specificStruggle:     adaptiveResult.specificStruggle,
+          strongConcepts:       adaptiveResult.strongConcepts || [],
+          weakConcepts:         adaptiveResult.weakConcepts || [],
+          decision:             adaptiveResult.decision,
+          tomorrowFocus:        adaptiveResult.tomorrowFocus,
+          tomorrowReason:       adaptiveResult.tomorrowReason,
           encouragementMessage: adaptiveResult.encouragementMessage,
         },
         replace: true,
@@ -178,7 +270,7 @@ export default function Questions() {
   if (error) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center px-6 text-center">
-        <p className="text-sm font-sans text-danger mb-4">{error}</p>
+        <p className="text-sm font-sans text-red-600 mb-4">{error}</p>
         <button
           onClick={() => navigate('/today')}
           className="px-6 py-3 rounded-full text-white text-sm font-sans font-medium"
@@ -231,25 +323,29 @@ export default function Questions() {
 
       {/* ── Option cards ── */}
       <div className="space-y-2.5 mb-5" data-testid="options-container">
-        {LABELS.map((label, i) => {
-          const text       = optionText(currentQ, label);
-          const isSelected = selectedOption === label;
+        {LABELS.map((label) => {
+          const text         = optionText(currentQ, label);
+          const isSelected   = selectedOption === label;
           const isCorrectOpt = currentQ.correctAnswer === label;
 
-          // Style logic
-          let border = '#EAE6E1';
-          let bg     = '#FFFFFF';
-          let opacity = 1;
-          let badgeBg = '#F3F1ED';
+          let border     = '#EAE6E1';
+          let bg         = '#FFFFFF';
+          let opacity    = 1;
+          let badgeBg    = '#F3F1ED';
           let badgeColor = '#6B6661';
 
           if (!submitted) {
-            if (isSelected) { border = '#C85A32'; bg = '#FDF9F7'; badgeBg = '#C85A32'; badgeColor = '#fff'; }
+            if (isSelected) {
+              border = '#C85A32'; bg = '#FDF9F7';
+              badgeBg = '#C85A32'; badgeColor = '#fff';
+            }
           } else {
             if (isCorrectOpt) {
-              border = '#22C55E'; bg = '#F0FDF4'; badgeBg = '#22C55E'; badgeColor = '#fff';
+              border = '#22C55E'; bg = '#F0FDF4';
+              badgeBg = '#22C55E'; badgeColor = '#fff';
             } else if (isSelected) {
-              border = '#EF4444'; bg = '#FEF2F2'; badgeBg = '#EF4444'; badgeColor = '#fff';
+              border = '#EF4444'; bg = '#FEF2F2';
+              badgeBg = '#EF4444'; badgeColor = '#fff';
             } else {
               opacity = 0.45;
             }
@@ -259,37 +355,28 @@ export default function Questions() {
             <button
               key={label}
               data-testid={`option-${label}`}
-              onClick={() => !submitted && setSelectedOption(label)}
+              onClick={() => !submitted && handleSelect(label)}
               disabled={submitted}
               className="w-full text-left flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 transition-all"
               style={{ borderColor: border, backgroundColor: bg, opacity }}
             >
-              {/* Letter badge */}
               <span
                 className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-sans font-bold transition-all"
                 style={{ backgroundColor: badgeBg, color: badgeColor }}
               >
                 {label}
               </span>
-
-              {/* Option text */}
               <span className="flex-1 text-sm font-sans leading-relaxed text-ink">
                 {text}
               </span>
-
-              {/* Indicator icon after submit */}
-              {submitted && isCorrectOpt && (
-                <Check size={16} className="shrink-0 text-green-600" />
-              )}
-              {submitted && isSelected && !isCorrectOpt && (
-                <X size={16} className="shrink-0 text-red-500" />
-              )}
+              {submitted && isCorrectOpt && <Check size={16} className="shrink-0 text-green-600" />}
+              {submitted && isSelected && !isCorrectOpt && <X size={16} className="shrink-0 text-red-500" />}
             </button>
           );
         })}
       </div>
 
-      {/* ── Submit button (before submit) ── */}
+      {/* ── Submit button ── */}
       {!submitted && selectedOption && (
         <button
           data-testid="submit-btn"
@@ -301,33 +388,23 @@ export default function Questions() {
         </button>
       )}
 
-      {/* ── Feedback + Next (after submit) ── */}
+      {/* ── Feedback + Next ── */}
       {submitted && (
         <div className="space-y-3">
-          {/* Feedback box */}
           <div
             data-testid="feedback-box"
             className={`rounded-xl p-4 border ${
-              isCorrect
-                ? 'bg-green-50 border-green-200'
-                : 'bg-red-50 border-red-200'
+              isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
             }`}
           >
-            <p
-              className={`text-sm font-sans font-semibold mb-1 ${
-                isCorrect ? 'text-green-700' : 'text-red-700'
-              }`}
-            >
-              {isCorrect
-                ? '✓ Correct!'
-                : `✗ Incorrect — Correct answer: ${currentQ.correctAnswer}`}
+            <p className={`text-sm font-sans font-semibold mb-1 ${isCorrect ? 'text-green-700' : 'text-red-700'}`}>
+              {isCorrect ? '✓ Correct!' : `✗ Incorrect — Correct answer: ${currentQ.correctAnswer}`}
             </p>
             <p className="text-sm font-sans text-ink leading-relaxed">
               {currentQ.explanation}
             </p>
           </div>
 
-          {/* Next / See Results */}
           <button
             data-testid="next-btn"
             onClick={handleNext}
