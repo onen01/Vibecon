@@ -7,9 +7,25 @@ const STUDENT_IMAGE = 'https://images.unsplash.com/photo-1763890965393-1cea43558
 
 export default function Auth() {
   const [tab, setTab] = useState('signup');
+  const [toast, setToast] = useState('');
   const navigate = useNavigate();
 
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(''), 4000);
+  }
+
+  function handleSignUpSuccess(hasSession) {
+    showToast('Account created! Please log in.');
+    setTab('login');
+    // If email confirmation is off, session exists — still ask them to log in explicitly
+    if (hasSession) {
+      // Could auto-navigate, but per spec we show success and ask to log in
+    }
+  }
+
   return (
+    <>
     <div className="min-h-screen bg-canvas flex">
       {/* Left panel — decorative (hidden on mobile) */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
@@ -81,23 +97,35 @@ export default function Auth() {
 
           {/* Form */}
           {tab === 'signup' ? (
-            <SignUpForm navigate={navigate} />
+            <SignUpForm onSuccess={handleSignUpSuccess} />
           ) : (
             <LoginForm navigate={navigate} />
           )}
         </div>
       </div>
     </div>
+
+    {/* ── Success toast ── */}
+    {toast && (
+      <div
+        data-testid="signup-success-toast"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-green-200 text-green-800 text-sm font-sans px-5 py-3 rounded-full shadow-lg"
+        style={{ whiteSpace: 'nowrap' }}
+      >
+        <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+        {toast}
+      </div>
+    )}
+    </>
   );
 }
 
-function SignUpForm({ navigate }) {
+function SignUpForm({ onSuccess }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleSignUp(e) {
@@ -108,7 +136,6 @@ function SignUpForm({ navigate }) {
     }
     setLoading(true);
     setError('');
-    setInfo('');
 
     const { data, error: signUpError } = await supabase.auth.signUp({ email, password });
 
@@ -127,12 +154,9 @@ function SignUpForm({ navigate }) {
     }
 
     if (data?.session) {
-      // Email confirmation disabled — user is immediately logged in
-      navigate('/onboarding/step1');
+      onSuccess(true);
     } else {
-      // Email confirmation required
-      setInfo('Account created! Please check your email to confirm, then log in.');
-      setLoading(false);
+      onSuccess(false);
     }
   }
 
@@ -196,12 +220,6 @@ function SignUpForm({ navigate }) {
       {error && (
         <p data-testid="signup-error" className="text-sm font-sans text-danger bg-red-50 border border-red-100 rounded-xl px-4 py-3">
           {error}
-        </p>
-      )}
-
-      {info && (
-        <p data-testid="signup-info" className="text-sm font-sans text-success bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-          {info}
         </p>
       )}
 
