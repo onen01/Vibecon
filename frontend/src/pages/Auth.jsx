@@ -181,7 +181,6 @@ function SignUpForm({ navigate }) {
             onChange={e => setPassword(e.target.value)}
             placeholder="Min. 6 characters"
             required
-            minLength={6}
             className="w-full bg-white border border-stone-150 rounded-xl px-4 py-3 pr-11 font-sans text-sm text-ink placeholder:text-ink-muted/50 focus:ring-2 focus:ring-brand-200 focus:border-brand-400 focus:outline-none transition-all"
           />
           <button

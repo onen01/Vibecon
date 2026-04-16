@@ -33,7 +33,7 @@ AdaptIQ gives every student a completely different study plan based on their per
 | Route | Status | Description |
 |-------|--------|-------------|
 | `/` | ✅ Stub | Landing page |
-| `/auth` | ✅ Stub | Login / Signup |
+| `/auth` | ✅ Done | Login / Signup — split screen, pill tabs, Supabase auth |
 | `/onboarding/step1` | ✅ Stub | Set exam date + name |
 | `/onboarding/step2` | ✅ Stub | Diagnostic test (20 MCQs) |
 | `/onboarding/step3` | ✅ Stub | Results + plan preview |
@@ -41,6 +41,23 @@ AdaptIQ gives every student a completely different study plan based on their per
 | `/roadmap` | ✅ Stub | Chapter study timeline |
 | `/progress` | ✅ Stub | Streak, scores, predictions |
 | `/settings` | ✅ Stub | Profile, preferences |
+
+## Auth Architecture
+- `src/context/AuthContext.jsx` — `AuthProvider` + `useAuth` hook, wraps entire app
+- `src/components/ProtectedRoute.jsx` — redirects to /auth if no session, full screen spinner if loading
+- `src/lib/supabase.js` — Supabase client with VITE_ env vars
+
+## Supabase Table Required
+```sql
+create table public.profiles (
+  id uuid references auth.users on delete cascade not null primary key,
+  name text,
+  created_at timestamptz default now()
+);
+alter table profiles enable row level security;
+create policy "Users can insert own profile" on profiles for insert with check (auth.uid() = id);
+create policy "Users can read own profile" on profiles for select using (auth.uid() = id);
+```
 
 ## What's Been Implemented
 - [2026-04-16] Vite setup (migrated from CRA), `allowedHosts: true`, JSX support via `.jsx` entry
