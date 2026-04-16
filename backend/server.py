@@ -83,7 +83,7 @@ async def get_status_checks():
 
 @api_router.post("/ai/proxy", response_model=AIProxyResponse)
 async def ai_proxy(request: AIProxyRequest):
-    """Proxy endpoint for Claude AI calls — avoids browser CORS restrictions."""
+    """Proxy endpoint for OpenAI GPT-4o calls — avoids browser CORS restrictions."""
     from fastapi import HTTPException
     api_key = os.environ.get('EMERGENT_LLM_KEY')
     session_id = str(uuid.uuid4())
@@ -93,7 +93,7 @@ async def ai_proxy(request: AIProxyRequest):
             api_key=api_key,
             session_id=session_id,
             system_message=request.system_prompt,
-        ).with_model("anthropic", "claude-4-sonnet-20250514")
+        ).with_model("openai", "gpt-4o")
 
         user_msg = UserMessage(text=request.user_message)
         response_text = await chat.send_message(user_msg)
