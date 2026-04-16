@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { runPlanChatAgent } from '@/lib/agents/planChatAgent';
+import { runPlanRegeneratorAgent } from '@/lib/agents/planRegeneratorAgent';
 import { toast } from 'sonner';
 
 const CHIPS = [
@@ -43,133 +44,120 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
   async function handleApply() {
     if (!aiResult || applying) return;
 
-    // STEP 1 — loading state immediately, drawer stays open
+    // STEP 1 — Show loading immediately, drawer stays open
     setApplying(true);
 
     try {
-      const today     = new Date().toISOString().split('T')[0];
-      const action    = aiResult.action;
-      const pauseDays = Math.max(1, aiResult.pauseDays || 1);
+      const today = new Date().toISOString().split('T')[0];
 
-      // ── STEP 2 — Apply changes based on action ──────────────────────────
-
-      if (action === 'pause' || action === 'custom') {
-        // Fetch all pending rows from today onwards
-        const { data: pendingRows, error: fetchErr } = await supabase
+      // STEP 2 — Fetch pending chapters + mastery data + profile
+      const [
+        { data: pendingRows,  error: planErr     },
+        { data: masteryRows,  error: masteryErr  },
+        { data: profileData,  error: profileErr  },
+      ] = await Promise.all([
+        supabase
           .from('study_plan')
-          .select('id, scheduled_date, day_number')
+          .select('id, chapter, subject, class, day_number, estimated_hours, type')
           .eq('student_id', user.id)
           .eq('status', 'pending')
-          .gte('scheduled_date', today)
-          .order('scheduled_date', { ascending: true });
+          .order('scheduled_date', { ascending: true }),
+        supabase
+          .from('chapter_mastery')
+          .select('chapter, mastery_score, mastery_level')
+          .eq('student_id', user.id),
+        supabase
+          .from('profiles')
+          .select('hours_per_day, exam_date')
+          .eq('id', user.id)
+          .single(),
+      ]);
 
-        if (fetchErr) throw new Error('Fetch failed: ' + fetchErr.message);
+      if (planErr)    throw new Error('Could not load your plan: '    + planErr.message);
+      if (masteryErr) throw new Error('Could not load mastery data: ' + masteryErr.message);
+      if (profileErr) throw new Error('Could not load profile: '      + profileErr.message);
 
-        // Shift every pending row forward by pauseDays
-        const updates = (pendingRows || []).map(row => {
-          const d = new Date(row.scheduled_date + 'T00:00:00');
-          d.setDate(d.getDate() + pauseDays);
-          return supabase
-            .from('study_plan')
-            .update({
-              scheduled_date: d.toISOString().split('T')[0],
-              day_number:     (row.day_number || 0) + pauseDays,
-            })
-            .eq('id', row.id);
-        });
+      if (!pendingRows?.length) throw new Error('No pending chapters found to reschedule.');
 
-        const results = await Promise.all(updates);
-        const failed  = results.filter(r => r.error);
-        if (failed.length) throw new Error('Some rows failed to update: ' + failed[0].error.message);
-      }
+      // Build enriched chapter list (mastery data merged in)
+      const masteryMap = {};
+      for (const m of masteryRows || []) masteryMap[m.chapter] = m;
 
-      else if (action === 'skip_chapters' && aiResult.skipChapters?.length) {
-        const updates = aiResult.skipChapters.map(ch =>
-          supabase
-            .from('study_plan')
-            .update({ status: 'skipped' })
-            .eq('student_id', user.id)
-            .eq('chapter', ch)
-            .eq('status', 'pending')
+      const pendingChapters = pendingRows.map(row => ({
+        chapter:       row.chapter,
+        subject:       row.subject,
+        class:         row.class || '',
+        mastery_score: masteryMap[row.chapter]?.mastery_score ?? 0,
+        mastery_level: masteryMap[row.chapter]?.mastery_level ?? 'gap',
+      }));
+
+      // STEP 3 — Regenerate plan via AI
+      console.log('[PlanChat] Regenerating plan for', pendingChapters.length, 'chapters…');
+
+      const regenResult = await runPlanRegeneratorAgent({
+        userMessage:    input.trim(),
+        planChange:     aiResult.planChange,
+        action:         aiResult.action,
+        pauseDays:      aiResult.pauseDays  || 0,
+        skipChapters:   aiResult.skipChapters || [],
+        focusSubject:   aiResult.focusSubject || null,
+        pendingChapters,
+        examDate:       profileData?.exam_date  || profile?.exam_date || '',
+        hoursPerDay:    profileData?.hours_per_day || 2,
+      });
+
+      const newPlan = regenResult?.plan || [];
+      if (!newPlan.length) throw new Error('AI returned an empty plan. Please try again.');
+
+      console.log('[PlanChat] New plan has', newPlan.length, 'rows. Saving…');
+
+      // STEP 4 — Delete ALL pending rows (completed/skipped rows are untouched)
+      const { error: deleteErr } = await supabase
+        .from('study_plan')
+        .delete()
+        .eq('student_id', user.id)
+        .eq('status', 'pending');
+
+      if (deleteErr) throw new Error('Failed to clear old pending plan: ' + deleteErr.message);
+
+      // STEP 5 — Insert regenerated plan
+      const { error: insertErr } = await supabase
+        .from('study_plan')
+        .insert(
+          newPlan.map(row => ({
+            student_id:      user.id,
+            day_number:      row.day_number,
+            scheduled_date:  row.scheduled_date,
+            chapter:         row.chapter,
+            subject:         row.subject,
+            class:           row.class || '',
+            reason:          row.reason,
+            estimated_hours: row.estimated_hours,
+            type:            row.type || 'new_chapter',
+            priority_score:  row.priority_score || 5,
+            status:          'pending',
+          }))
         );
-        const results = await Promise.all(updates);
-        const failed  = results.filter(r => r.error);
-        if (failed.length) throw new Error('Skip failed: ' + failed[0].error.message);
-      }
 
-      else if (action === 'focus_subject' && aiResult.focusSubject) {
-        // Fetch all pending rows
-        const { data: allRows, error: fetchErr } = await supabase
-          .from('study_plan')
-          .select('id, subject, scheduled_date')
-          .eq('student_id', user.id)
-          .eq('status', 'pending')
-          .gte('scheduled_date', today)
-          .order('scheduled_date', { ascending: true });
+      if (insertErr) throw new Error('Failed to save new plan: ' + insertErr.message);
 
-        if (fetchErr) throw new Error('Fetch failed: ' + fetchErr.message);
-
-        const rows      = allRows || [];
-        const allDates  = rows.map(r => r.scheduled_date);
-        // Focus subject rows first, then others — keeping original date pool
-        const reordered = [
-          ...rows.filter(r => r.subject === aiResult.focusSubject),
-          ...rows.filter(r => r.subject !== aiResult.focusSubject),
-        ];
-
-        const updates = reordered.map((row, i) =>
-          supabase
-            .from('study_plan')
-            .update({ scheduled_date: allDates[i] })
-            .eq('id', row.id)
-        );
-        const results = await Promise.all(updates);
-        const failed  = results.filter(r => r.error);
-        if (failed.length) throw new Error('Focus reorder failed: ' + failed[0].error.message);
-      }
-
-      else if (action === 'lighten') {
-        const { data: lightRows, error: fetchErr } = await supabase
-          .from('study_plan')
-          .select('id, estimated_hours')
-          .eq('student_id', user.id)
-          .eq('status', 'pending')
-          .gte('scheduled_date', today)
-          .order('scheduled_date', { ascending: true })
-          .limit(3);
-
-        if (fetchErr) throw new Error('Fetch failed: ' + fetchErr.message);
-
-        const updates = (lightRows || []).map(row =>
-          supabase
-            .from('study_plan')
-            .update({ estimated_hours: Math.max(0.5, (row.estimated_hours || 2) / 2) })
-            .eq('id', row.id)
-        );
-        const results = await Promise.all(updates);
-        const failed  = results.filter(r => r.error);
-        if (failed.length) throw new Error('Lighten failed: ' + failed[0].error.message);
-      }
-
-      // ── STEP 3 — Log to plan_chat ────────────────────────────────────────
+      // STEP 6 — Log to plan_chat
       const { error: chatErr } = await supabase.from('plan_chat').insert({
         student_id:   user.id,
         user_message: input.trim(),
         ai_response:  aiResult.responseMessage,
         plan_change:  aiResult.planChange,
       });
-      if (chatErr) console.error('[PlanChat] plan_chat insert error:', chatErr.message);
+      if (chatErr) console.error('[PlanChat] plan_chat log failed:', chatErr.message);
 
-      // ── STEP 4 — Refresh roadmap in parent ──────────────────────────────
+      // STEP 7 — Refresh parent + close
       onApplied?.();
-
-      // ── STEP 5 — Close and toast ─────────────────────────────────────────
       toast.success('Your plan has been updated!');
       handleClose();
 
     } catch (err) {
       console.error('[PlanChat] handleApply error:', err.message);
-      toast.error('Could not update plan: ' + err.message);
+      toast.error(err.message || 'Could not update plan. Try again.');
       // Drawer stays open — user can retry
     } finally {
       setApplying(false);
@@ -315,7 +303,7 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
                   style={{ backgroundColor: '#C85A32' }}
                 >
                   {applying ? (
-                    <><Loader2 size={14} className="animate-spin" /> Applying...</>
+                    <><Loader2 size={14} className="animate-spin" /> Regenerating plan...</>
                   ) : (
                     <><CheckCircle2 size={15} /> Apply This Change</>
                   )}
