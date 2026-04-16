@@ -1,0 +1,167 @@
+{
+  "theme": {
+    "name": "Claude-Inspired Warm & Organic",
+    "mode": "light",
+    "archetype": "Archetype 1 (Organic & Earthy)"
+  },
+  "colors": {
+    "background": "#F9F8F6",
+    "surface": "#FFFFFF",
+    "surface_secondary": "#F3F1ED",
+    "primary": "#C85A32",
+    "primary_hover": "#A64724",
+    "primary_light": "#F2E7E1",
+    "text_primary": "#2C2A29",
+    "text_secondary": "#6B6661",
+    "border": "#EAE6E1",
+    "border_hover": "#D6D1CA",
+    "heatmap": {
+      "level_0": "#F3F1ED",
+      "level_1": "#F2E7E1",
+      "level_2": "#E6B8A2",
+      "level_3": "#D98A6C",
+      "level_4": "#C85A32"
+    },
+    "success": "#4A5D4E",
+    "error": "#B94A48",
+    "tailwind_config_extension": {
+      "colors": {
+        "brand": {
+          "50": "#FDF9F7",
+          "100": "#F2E7E1",
+          "200": "#E6B8A2",
+          "300": "#D98A6C",
+          "400": "#C85A32",
+          "500": "#A64724",
+          "600": "#85361A",
+          "700": "#632612",
+          "800": "#45190B",
+          "900": "#260C04"
+        },
+        "canvas": "#F9F8F6",
+        "ink": {
+          "DEFAULT": "#2C2A29",
+          "muted": "#6B6661"
+        },
+        "stone": {
+          "150": "#EAE6E1"
+        }
+      }
+    }
+  },
+  "typography": {
+    "font_families": {
+      "heading": "Spectral, serif",
+      "body": "Outfit, sans-serif"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-serif tracking-tight text-ink leading-tight",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-serif tracking-tight text-ink leading-tight",
+      "h3": "text-xl sm:text-2xl font-serif tracking-tight text-ink",
+      "h4": "text-lg sm:text-xl font-sans font-medium text-ink",
+      "body": "text-base font-sans text-ink-muted leading-relaxed",
+      "small": "text-sm font-sans text-ink-muted",
+      "overline": "text-xs font-sans uppercase tracking-[0.2em] font-semibold text-brand-500"
+    },
+    "google_fonts_url": "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"
+  },
+  "spacing_and_layout": {
+    "philosophy": "Generous Spacing Philosophy. Use negative space to reduce cognitive load and simulate a focused, premium desk environment.",
+    "container_padding": "px-6 md:px-12 lg:px-24",
+    "section_gap": "gap-16 md:gap-24 lg:gap-32",
+    "item_gap": "gap-4 sm:gap-6",
+    "grid_modes": {
+      "dashboard": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+      "marketing": "grid grid-cols-1 md:grid-cols-12 gap-8"
+    },
+    "border_radius": "rounded-2xl lg:rounded-3xl"
+  },
+  "surface_strategies": {
+    "dashboard_cards": "Flat solid background (bg-surface), subtle border (border border-stone-150), soft ambient shadow (shadow-sm). On hover: shadow-md -translate-y-0.5 transition-all duration-300.",
+    "header": "Solid background (bg-canvas/90) with high blur (backdrop-blur-xl), thin bottom border (border-b border-stone-150).",
+    "interactive_elements": "Neumorphic tactile variant: soft shadows with sharp inner contrasts and a 1px border to ground it."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-brand-400 text-white rounded-full px-6 py-2.5 font-sans font-medium hover:bg-brand-500 transition-colors focus:ring-2 focus:ring-brand-200 focus:outline-none",
+      "secondary": "bg-transparent text-ink border border-stone-150 rounded-full px-6 py-2.5 font-sans font-medium hover:bg-surface-secondary transition-colors focus:ring-2 focus:ring-stone-200 focus:outline-none",
+      "ghost": "bg-transparent text-ink-muted rounded-full px-4 py-2 font-sans hover:bg-surface-secondary hover:text-ink transition-colors"
+    },
+    "inputs": {
+      "text": "bg-surface border border-stone-150 rounded-xl px-4 py-3 font-sans text-ink placeholder:text-stone-400 focus:ring-2 focus:ring-brand-200 focus:border-brand-400 focus:outline-none transition-all",
+      "radio_checkbox": "accent-brand-400 w-5 h-5 rounded-md border-stone-300 text-brand-400 focus:ring-brand-200"
+    },
+    "cards": {
+      "base": "bg-surface border border-stone-150 rounded-2xl p-6 shadow-sm",
+      "interactive": "bg-surface border border-stone-150 rounded-2xl p-6 shadow-sm hover:shadow-md hover:border-brand-200 cursor-pointer transition-all duration-300"
+    },
+    "badges": "bg-brand-100 text-brand-600 rounded-full px-3 py-1 text-xs font-sans font-medium"
+  },
+  "pages_and_functionalities": {
+    "/": {
+      "layout": "Marketing page. Massive hero section with overlapping asymmetrical bento grid. Uses 'warm_paper_texture' as background for the hero.",
+      "hero": "H1 heading using Spectral, large fluid text. Overline 'ADAPTIQ FOR JEE'. Primary CTA 'Start Free Diagnostic'. Subtle floating 3D asset 'hero_3d_asset'.",
+      "features": "Bento grid (Mode A) highlighting Heatmap, Adaptive Plan, and AI Chat."
+    },
+    "/auth": {
+      "layout": "Split screen. Left: warm abstract texture with a student studying image ('student_studying') and an inspirational quote. Right: Clean, centered login/signup form. Pure white surface.",
+      "forms": "Use custom styled inputs. Soft, low cognitive load."
+    },
+    "/onboarding/step1": {
+      "layout": "Wizard style. Centered narrow container (max-w-lg). Very minimal. Ask for Name and JEE Target Year. Progress bar at the top (bg-surface-secondary, fill-brand-400)."
+    },
+    "/onboarding/step2": {
+      "layout": "Diagnostic Test. Distraction-free mode. Question on the left (font-serif for question text to look like an exam paper), options as large interactive cards on the right. Timer subtly placed at top right.",
+      "interaction": "Smooth transitions between questions. Selected state gets border-brand-400 and bg-brand-50."
+    },
+    "/onboarding/step3": {
+      "layout": "Results & Plan Preview. Celebration animation. Displays the generated Chapter Heatmap using the heatmap color scale. CTA 'Start Day 1'."
+    },
+    "/today": {
+      "layout": "Dashboard grid. Left column (col-span-2 or 3): Daily Video Player (rounded-2xl overflow-hidden) + 5 AI-generated MCQs below it. Right column (col-span-1): Progress widget, Streak counter, and AI Assistant Chat interface snippet.",
+      "chat_interface": "Sticky or fixed floating panel or a dedicated card. Uses 'ai_avatar'. Messages from AI in bg-surface-secondary, user in bg-brand-100."
+    },
+    "/roadmap": {
+      "layout": "Timeline view. Vertical timeline with connecting lines (border-stone-200). Nodes are days or chapters. Completed chapters are brand-400, upcoming are stone-200."
+    },
+    "/progress": {
+      "layout": "Control Room Grid. Detailed Chapter Heatmap, Subject Scores (Radar chart or simple bar charts), Predicted JEE Score (large prominent typography, e.g., 'text-5xl font-serif text-brand-500')."
+    },
+    "/settings": {
+      "layout": "Simple list layout. Profile, Preferences (Exam date), Logout button (error red)."
+    }
+  },
+  "media": {
+    "images": {
+      "warm_paper_texture": "https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/d85f6c74b126a8231cf3e97bac4d95539e7908957e778a68817cbbeb0cc593ba.png",
+      "hero_3d_asset": "https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/4efa4736d9b58a133882b4458a2bd752a07aee0829c4237e611d30a281fc11ba.png",
+      "ai_avatar": "https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/8c801f628446949afbc8d688feb6a9a21dbb852a3fde7c109832e5f908b089f5.png",
+      "student_studying": "https://images.unsplash.com/photo-1763890965393-1cea435581ab?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwyfHxzdHVkZW50JTIwc3R1ZHlpbmclMjB3YXJtJTIwc3VubGlnaHQlMjBkZXNrfGVufDB8fHx8MTc3NjMyNTk1NHww&ixlib=rb-4.1.0&q=85",
+      "study_room": "https://images.unsplash.com/photo-1767258274223-ac198b6ccc27?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwzfHxzdHVkZW50JTIwc3R1ZHlpbmclMjB3YXJtJTIwc3VubGlnaHQlMjBkZXNrfGVufDB8fHx8MTc3NjMyNTk1NHww&ixlib=rb-4.1.0&q=85"
+    }
+  },
+  "icons": {
+    "library": "lucide-react",
+    "instructions": "Use lucide-react icons with stroke-width 1.5 to maintain the lightweight, elegant feel. Do not use heavy or filled icons."
+  },
+  "animations": {
+    "hover": "All interactive elements MUST have a hover state altering bg color or opacity. Cards should slightly lift (-translate-y-1) and increase shadow.",
+    "page_transition": "Use Framer Motion for subtle fade-in and slide-up (y: 10, opacity: 0 -> y: 0, opacity: 1) on page mount.",
+    "stagger": "Lists (like tasks, roadmap items) should use staggered entrance animations."
+  },
+  "accessibility": {
+    "focus": "All focusable elements must have focus:ring-2 focus:ring-brand-200 focus:outline-none.",
+    "contrast": "Ensure text-ink over background passes APCA/WCAG. text-ink-muted should only be used for non-critical information.",
+    "aria": "Use semantic HTML elements (nav, main, section, article). Include aria-labels on icon-only buttons.",
+    "data_testid": "ALL interactive elements must include data-testid attribute in kebab-case."
+  },
+  "instructions_to_main_agent": [
+    "Inject the google_fonts_url into the index.html or global css.",
+    "Extend tailwind.config.js with the provided colors, fonts, and border-radius extensions.",
+    "DO NOT use a fully transparent header. Use glassmorphism or solid bg-canvas.",
+    "Use pure HTML+Tailwind for complex marketing layouts. Use Shadcn components for complex interactions (Forms, Modals) but deeply restyle them to remove the Vercel/Default look.",
+    "For the Heatmap, build a custom grid component mapping the heatmap color scale based on mastery percentage.",
+    "Build the dashboard layouts using CSS Grid as defined in spacing_and_layout.grid_modes.",
+    "When displaying MCQs, style them as elegant clickable cards with letters (A, B, C, D) inside a subtle badge circle."
+  ]
+}
