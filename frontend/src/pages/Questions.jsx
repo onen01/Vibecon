@@ -48,25 +48,7 @@ export default function Questions() {
     if (!user || !chapter) return;
 
     async function init() {
-      const today = new Date().toISOString().split('T')[0];
-
-      // 1. Check if backend already has a completed session for today
-      const { data: existingSession } = await supabase
-        .from('daily_sessions')
-        .select('id')
-        .eq('student_id', user.id)
-        .eq('chapter', chapter)
-        .eq('session_date', today)
-        .maybeSingle();
-
-      if (existingSession) {
-        console.log('[Questions] Session already saved — skipping localStorage, going to /today');
-        clearSession();
-        navigate('/today', { replace: true });
-        return;
-      }
-
-      // 2. Try restoring from localStorage
+      // 1. Try restoring from localStorage (same chapter as current)
       const savedChapter = localStorage.getItem(LS_CHAPTER);
 
       if (savedChapter === chapter) {
@@ -95,8 +77,8 @@ export default function Questions() {
         }
       }
 
-      // 3. Generate fresh questions
-      console.log('[Questions] Generating fresh questions...');
+      // 2. Generate fresh questions
+      console.log('[Questions] Generating fresh questions for:', chapter);
       try {
         const result = await runQuestionGenerator(chapter, subject, masteryLevel);
         const qs = result.questions || [];
