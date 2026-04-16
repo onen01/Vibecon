@@ -419,9 +419,8 @@ export default function Today() {
       <button
         data-testid="chat-toggle-btn"
         onClick={() => setChatOpen(o => !o)}
-        style={{ display: chatOpen ? 'none' : undefined }}
         className="fixed bottom-5 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-full text-white text-sm font-sans font-medium shadow-lg"
-        style={{ backgroundColor: '#C85A32', transition: 'opacity 0.15s, transform 0.1s' }}
+        style={{ backgroundColor: '#C85A32', transition: 'opacity 0.15s, transform 0.1s', display: chatOpen? "none": "" }}
         onMouseEnter={e => (e.currentTarget.style.opacity = '0.9')}
         onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
       >

@@ -46,15 +46,19 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
     try {
       const today = new Date().toISOString().split('T')[0];
 
-      // Save conversation to plan_chat
-      await supabase.from('plan_chat').insert({
-        student_id:              user.id,
-        user_message:            input.trim(),
-        ai_action:               aiResult.action,
-        ai_response:             aiResult.responseMessage,
-        plan_change_description: aiResult.planChange,
-        applied:                 true,
-      });
+      // Save conversation log — non-blocking, won't fail the apply if schema differs
+      try {
+        await supabase.from('plan_chat').insert({
+          student_id:              user.id,
+          user_message:            input.trim(),
+          ai_action:               aiResult.action,
+          ai_response:             aiResult.responseMessage,
+          plan_change_description: aiResult.planChange,
+          applied:                 true,
+        });
+      } catch {
+        // log failure is silent — plan changes still proceed
+      }
 
       // Apply plan changes based on AI action
       if (aiResult.action === 'pause' && aiResult.pauseDays > 0) {
