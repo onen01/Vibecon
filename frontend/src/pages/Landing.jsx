@@ -1,35 +1,43 @@
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Brain, Map, MessageSquare } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { toast } from 'sonner';
 
 const HERO_3D = 'https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/4efa4736d9b58a133882b4458a2bd752a07aee0829c4237e611d30a281fc11ba.png';
 const TEXTURE = 'https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/d85f6c74b126a8231cf3e97bac4d95539e7908957e778a68817cbbeb0cc593ba.png';
 
-const FEATURES = [
+const CHIPS = [
+  { label: 'JEE 2026',      state: 'active'   },
+  { label: 'NEET',          state: 'soon'     },
+  { label: 'UPSC',          state: 'disabled' },
+  { label: 'Learn to Code', state: 'disabled' },
+];
+
+const HOW_IT_WORKS = [
   {
-    icon: Brain,
-    title: 'Knows Your Gaps',
-    desc: 'A 20-question diagnostic maps every weak chapter before you study a single page.',
+    title: 'You take a 15-min diagnostic',
+    desc:  'We map exactly which topics you know and which you don\'t.',
   },
   {
-    icon: Map,
-    title: 'Rebuilds Every Day',
-    desc: "Wrong answer last night? Tomorrow's plan changes tonight. No two days are the same.",
+    title: 'We build your personal plan',
+    desc:  'Ordered by what matters most for your exam and your specific gaps.',
   },
   {
-    icon: MessageSquare,
-    title: 'AI Study Chat',
-    desc: 'Tell your AI coach "I need 2 days off" — your full roadmap adjusts instantly.',
+    title: 'It adapts every single day',
+    desc:  'Got something wrong today? Tomorrow\'s plan changes automatically.',
   },
 ];
+
+function handleChipClick(chip) {
+  if (chip.state === 'soon' || chip.state === 'disabled') {
+    toast('Coming soon. JEE is available now.');
+  }
+}
 
 export default function Landing() {
   const { session, loading } = useAuth();
 
-  // Redirect logged-in users straight to the app
   if (!loading && session) return <Navigate to="/today" replace />;
-
-  // While resolving session, show nothing (avoids flash of login buttons)
   if (loading) return null;
 
   return (
@@ -71,14 +79,14 @@ export default function Landing() {
           {/* Text */}
           <div className="flex-1 text-center lg:text-left">
             <p className="text-xs font-sans uppercase tracking-[0.2em] font-semibold text-brand-500 mb-5">
-              ADAPTIQ FOR JEE
+              ADAPTIVE LEARNING PLATFORM
             </p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif tracking-tight text-ink leading-tight mb-6">
               Study smarter.<br />Not the same<br />as everyone else.
             </h1>
             <p className="text-base font-sans text-ink-muted leading-relaxed max-w-md mb-8 mx-auto lg:mx-0">
-              98.9% of JEE students fail because every platform gives them the same content.
-              AdaptIQ gives you a plan built entirely around <em>your</em> gaps — and rebuilds it every single day.
+              Every student has different gaps. AdaptIQ diagnoses exactly what you know,
+              builds a plan around <em>your</em> weaknesses, and rebuilds it every single day based on how you perform.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
               <Link
@@ -110,12 +118,44 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ── Built For ── */}
+      <section className="bg-white border-b border-stone-150">
+        <div className="max-w-5xl mx-auto px-6 py-10 text-center">
+          <p className="text-xs font-sans text-ink-muted mb-4 tracking-wide">
+            currently available for
+          </p>
+          <div className="flex flex-wrap justify-center gap-2.5">
+            {CHIPS.map(chip => (
+              <button
+                key={chip.label}
+                data-testid={`chip-${chip.label.toLowerCase().replace(/\s+/g, '-')}`}
+                onClick={() => handleChipClick(chip)}
+                disabled={chip.state === 'active'}
+                className={`px-4 py-2 rounded-full text-sm font-sans font-medium border transition-colors ${
+                  chip.state === 'active'
+                    ? 'text-white border-brand-400 cursor-default'
+                    : chip.state === 'soon'
+                    ? 'bg-white border-stone-200 text-ink-muted hover:border-brand-300 hover:text-ink cursor-pointer'
+                    : 'bg-stone-50 border-stone-150 text-stone-300 cursor-pointer'
+                }`}
+                style={chip.state === 'active' ? { backgroundColor: '#C85A32' } : {}}
+              >
+                {chip.label}
+                {chip.state === 'soon' && (
+                  <span className="ml-1.5 text-[10px] text-stone-400">soon</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Stats bar ── */}
-      <div className="bg-white border-y border-stone-150">
+      <div className="bg-canvas border-b border-stone-150">
         <div className="max-w-5xl mx-auto px-6 py-6 grid grid-cols-3 divide-x divide-stone-150">
           {[
             { num: '1.5M', label: 'students appear for JEE yearly' },
-            { num: '98.9%', label: 'fail with generic coaching' },
+            { num: '98.9%', label: 'fail with one-size-fits-all prep' },
             { num: '100%', label: 'personalised plan with AdaptIQ' },
           ].map(({ num, label }) => (
             <div key={num} className="px-6 text-center first:pl-0 last:pr-0">
@@ -126,7 +166,7 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* ── Features ── */}
+      {/* ── How It Works ── */}
       <section className="max-w-5xl mx-auto px-6 py-20">
         <div className="text-center mb-12">
           <p className="text-xs font-sans uppercase tracking-[0.2em] font-semibold text-brand-500 mb-3">
@@ -137,17 +177,19 @@ export default function Landing() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {FEATURES.map(({ icon: Icon, title, desc }) => (
+        <div className="space-y-4 max-w-xl mx-auto">
+          {HOW_IT_WORKS.map((card, i) => (
             <div
-              key={title}
-              className="bg-white border border-stone-150 rounded-2xl p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300"
+              key={card.title}
+              className="bg-white border border-stone-150 rounded-2xl p-6 flex items-start gap-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300"
             >
-              <div className="w-10 h-10 rounded-xl bg-brand-100 flex items-center justify-center mb-4">
-                <Icon size={20} strokeWidth={1.5} className="text-brand-500" />
+              <span className="text-2xl font-serif font-medium shrink-0 mt-0.5" style={{ color: '#C85A32' }}>
+                {i + 1}
+              </span>
+              <div>
+                <p className="font-sans font-semibold text-ink text-base mb-1">{card.title}</p>
+                <p className="text-sm font-sans text-ink-muted leading-relaxed">{card.desc}</p>
               </div>
-              <h3 className="text-lg font-serif text-ink mb-2">{title}</h3>
-              <p className="text-sm font-sans text-ink-muted leading-relaxed">{desc}</p>
             </div>
           ))}
         </div>
@@ -160,7 +202,7 @@ export default function Landing() {
             Ready to stop studying blind?
           </h2>
           <p className="text-base font-sans text-ink-muted mb-8 max-w-md mx-auto">
-            Take your free 20-question diagnostic. Know exactly where you stand in under 15 minutes.
+            Take your free diagnostic. Know exactly where you stand in under 15 minutes.
           </p>
           <Link
             to="/auth"
