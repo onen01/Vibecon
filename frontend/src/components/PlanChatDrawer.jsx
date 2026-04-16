@@ -62,7 +62,7 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
           .eq('student_id', user.id),
         supabase
           .from('study_plan')
-          .select('chapter, status')
+          .select('chapter, subject, class, status')
           .eq('student_id', user.id),
         supabase
           .from('profiles')
@@ -75,9 +75,8 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
       if (pErr)  throw new Error('Could not load plan: '     + pErr.message);
       if (prErr) throw new Error('Could not load profile: '  + prErr.message);
 
-      const completedChapters = (planRows || [])
-        .filter(r => r.status === 'completed')
-        .map(r => r.chapter);
+      const completedChapters   = (planRows || []).filter(r => r.status === 'completed').map(r => r.chapter);
+      const pendingPlanChapters = (planRows || []).filter(r => r.status === 'pending');
 
       // Calculate start date (e.g. after a break)
       let startFromDate = null;
@@ -93,6 +92,7 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
 
       const regenResult = await runAdaptivePlannerAgent({
         masteryRows:      masteryRows || [],
+        pendingPlanChapters,
         completedChapters,
         examDate:         profileData?.exam_date || profile?.exam_date || '',
         hoursPerDay:      profileData?.hours_per_day || 2,
@@ -105,13 +105,13 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
 
       console.log('[PlanChat] New plan:', newPlan.length, 'rows. Saving…');
 
-      // STEP 4 — Delete all future pending rows (keep today's + completed)
+      // STEP 4 — Delete all pending rows except today's (includes stale past rows)
       const { error: deleteErr } = await supabase
         .from('study_plan')
         .delete()
         .eq('student_id', user.id)
         .eq('status', 'pending')
-        .gt('scheduled_date', today);
+        .neq('scheduled_date', today);
 
       if (deleteErr) throw new Error('Failed to clear old plan: ' + deleteErr.message);
 
@@ -126,7 +126,6 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
         reason:          row.reason,
         estimated_hours: row.estimated_hours,
         type:            row.type || 'new_chapter',
-        priority_score:  row.priority_score || 5,
         status:          'pending',
       }));
 

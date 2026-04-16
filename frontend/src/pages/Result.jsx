@@ -83,7 +83,7 @@ export default function Result() {
             .eq('student_id', user.id),
           supabase
             .from('study_plan')
-            .select('chapter, status')
+            .select('chapter, subject, class, status')
             .eq('student_id', user.id),
           supabase
             .from('profiles')
@@ -96,18 +96,20 @@ export default function Result() {
         if (pErr)  throw new Error('Could not load plan: '     + pErr.message);
         if (prErr) throw new Error('Could not load profile: '  + prErr.message);
 
-        const completedChapters = (planRows || [])
-          .filter(r => r.status === 'completed')
-          .map(r => r.chapter);
+        const completedChapters   = (planRows || []).filter(r => r.status === 'completed').map(r => r.chapter);
+        const pendingPlanChapters = (planRows || []).filter(r => r.status === 'pending');
 
-        console.log('[Result] Generating adaptive plan. chapters to regen:',
-          (masteryRows || []).length - completedChapters.length);
+        console.log('[Result] Generating adaptive plan.',
+          'mastery rows:', (masteryRows || []).length,
+          'pending plan chapters:', pendingPlanChapters.length,
+          'completed:', completedChapters.length);
 
         const result = await runAdaptivePlannerAgent({
-          masteryRows:        masteryRows || [],
+          masteryRows:          masteryRows || [],
+          pendingPlanChapters,
           completedChapters,
-          examDate:           profileData?.exam_date || '',
-          hoursPerDay:        profileData?.hours_per_day || 2,
+          examDate:             profileData?.exam_date || '',
+          hoursPerDay:          profileData?.hours_per_day || 2,
         });
 
         if (!result?.plan?.length) throw new Error('Empty plan returned');
@@ -144,13 +146,13 @@ export default function Result() {
       if (snapErr) throw new Error('Could not save snapshot: ' + snapErr.message);
       setSnapshot(snapshotRows || []);
 
-      // Delete future pending rows — keep today's row and completed rows
+      // Delete ALL pending rows except today's (includes past-dated stale rows)
       const { error: deleteErr } = await supabase
         .from('study_plan')
         .delete()
         .eq('student_id', user.id)
         .eq('status', 'pending')
-        .gt('scheduled_date', today);
+        .neq('scheduled_date', today);
 
       if (deleteErr) throw new Error('Could not clear old plan: ' + deleteErr.message);
 
@@ -165,7 +167,6 @@ export default function Result() {
         reason:          row.reason,
         estimated_hours: row.estimated_hours,
         type:            row.type || 'new_chapter',
-        priority_score:  row.priority_score || 5,
         status:          'pending',
       }));
 
@@ -192,13 +193,13 @@ export default function Result() {
     try {
       const today = new Date().toISOString().split('T')[0];
 
-      // Delete newly inserted plan
+      // Delete newly inserted plan (all pending except today)
       await supabase
         .from('study_plan')
         .delete()
         .eq('student_id', user.id)
         .eq('status', 'pending')
-        .gt('scheduled_date', today);
+        .neq('scheduled_date', today);
 
       // Restore snapshot rows (strip id + created_at to avoid conflicts)
       if (snapshot.length) {

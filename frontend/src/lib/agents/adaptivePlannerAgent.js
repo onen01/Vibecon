@@ -18,6 +18,7 @@ import { loadData } from '../dataLoader';
  */
 export const runAdaptivePlannerAgent = async ({
   masteryRows,
+  pendingPlanChapters = [],   // chapters in study_plan pending — fills gaps not in mastery
   completedChapters = [],
   examDate,
   hoursPerDay = 2,
@@ -37,18 +38,36 @@ export const runAdaptivePlannerAgent = async ({
     loadData('prerequisites'),
   ]);
 
-  // Build chapter list — skip completed + fully mastered
+  // Build a mastery lookup keyed by chapter name
+  const masteryMap = {};
+  for (const r of masteryRows) masteryMap[r.chapter] = r;
+
+  // Merge mastery rows + pending plan rows — capture all chapters to schedule
+  const allChapterNames = new Set([
+    ...masteryRows.map(r => r.chapter),
+    ...pendingPlanChapters.map(r => r.chapter),
+  ]);
+
   const chaptersToStudy = [];
-  for (const row of masteryRows) {
-    if (completedChapters.includes(row.chapter)) continue;
-    if (row.mastery_level === 'strong' && (row.mastery_score || 0) >= 80) continue;
-    const chapterData = weightageData[row.subject]?.[row.chapter] || {};
+  for (const chapterName of allChapterNames) {
+    if (completedChapters.includes(chapterName)) continue;
+
+    const masteryRow = masteryMap[chapterName];
+    // Skip only if genuinely mastered (strong + score ≥ 80)
+    if (masteryRow?.mastery_level === 'strong' && (masteryRow?.mastery_score || 0) >= 80) continue;
+
+    // Fall back to pending plan row for subject/class if not in mastery
+    const planRow    = pendingPlanChapters.find(r => r.chapter === chapterName);
+    const subject    = masteryRow?.subject || planRow?.subject || '';
+    const classVal   = masteryRow?.class   || planRow?.class   || '';
+    const chapterData = weightageData[subject]?.[chapterName] || {};
+
     chaptersToStudy.push({
-      chapter:       row.chapter,
-      subject:       row.subject,
-      class:         row.class || '',
-      mastery:       row.mastery_level,
-      mastery_score: row.mastery_score || 0,
+      chapter:       chapterName,
+      subject,
+      class:         classVal,
+      mastery:       masteryRow?.mastery_level || 'gap',
+      mastery_score: masteryRow?.mastery_score || 0,
       difficulty:    chapterData.difficulty || 'medium',
       weightage:     chapterData.weightage || 'medium',
     });
