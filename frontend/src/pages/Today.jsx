@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
-import { runPlanChatAgent } from '@/lib/agents/planChatAgent';
-import { Loader2, MessageCircle, X, Send } from 'lucide-react';
+import PlanChatDrawer from '@/components/PlanChatDrawer';
+import { Loader2, MessageCircle } from 'lucide-react';
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -20,21 +20,14 @@ function formatDate() {
 export default function Today() {
   const { user } = useAuth();
   const navigate  = useNavigate();
-  const chatEndRef = useRef(null);
-
-  const [task,      setTask]      = useState(null);
-  const [profile,   setProfile]   = useState(null);
-  const [mastery,   setMastery]   = useState(null);
-  const [loading,   setLoading]   = useState(true);
+  const [task,       setTask]       = useState(null);
+  const [profile,    setProfile]    = useState(null);
+  const [mastery,    setMastery]    = useState(null);
+  const [loading,    setLoading]    = useState(true);
   const [confirming, setConfirming] = useState(null); // 'complete' | 'skip'
-  const [actionMsg, setActionMsg] = useState('');
+  const [actionMsg,  setActionMsg]  = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
-
-  // Chat state
-  const [chatOpen,     setChatOpen]     = useState(false);
-  const [chatInput,    setChatInput]    = useState('');
-  const [chatLoading,  setChatLoading]  = useState(false);
-  const [chatMessages, setChatMessages] = useState([]);
+  const [chatOpen,   setChatOpen]   = useState(false);
 
   // ── Data fetch ────────────────────────────────────────────────────────────
 
@@ -74,10 +67,7 @@ export default function Today() {
     });
   }, [user, refreshKey]);
 
-  // Scroll chat to bottom on new messages
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages]);
+  // Scroll chat to bottom on new messages — removed (handled inside drawer)
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -194,24 +184,7 @@ export default function Today() {
     }
   }
 
-  // ── Chat ──────────────────────────────────────────────────────────────────
-
-  async function handleChatSend() {
-    const text = chatInput.trim();
-    if (!text || chatLoading) return;
-    setChatInput('');
-    setChatMessages(prev => [...prev, { role: 'user', text }]);
-    setChatLoading(true);
-    try {
-      const result = await runPlanChatAgent(text, task, profile?.exam_date);
-      const reply = result?.responseMessage || result?.message || JSON.stringify(result);
-      setChatMessages(prev => [...prev, { role: 'ai', text: reply }]);
-    } catch (err) {
-      setChatMessages(prev => [...prev, { role: 'ai', text: 'Sorry, something went wrong. Try again.' }]);
-    } finally {
-      setChatLoading(false);
-    }
-  }
+  // ── Chat ── handled by PlanChatDrawer component
 
   // ── Loading ───────────────────────────────────────────────────────────────
 
@@ -432,72 +405,15 @@ export default function Today() {
         </div>
       )}
 
-      {/* ── Chat panel ── */}
-      {chatOpen && (
-        <div
-          data-testid="chat-panel"
-          className="fixed bottom-20 right-4 z-50 w-80 bg-white border border-stone-150 rounded-2xl shadow-2xl flex flex-col animate-fade-in"
-          style={{ height: 380 }}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-stone-150 shrink-0">
-            <p className="text-sm font-sans font-semibold text-ink">Update My Plan</p>
-            <button onClick={() => setChatOpen(false)} className="text-ink-muted hover:text-ink transition-colors">
-              <X size={16} />
-            </button>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-            {chatMessages.length === 0 && (
-              <p className="text-xs font-sans text-ink-muted leading-relaxed">
-                Tell me your situation and I'll adjust your plan.<br /><br />
-                e.g. "I need a 3-day break" or "skip integration chapter"
-              </p>
-            )}
-            {chatMessages.map((msg, i) => (
-              <div
-                key={i}
-                className={`rounded-xl px-3 py-2 text-xs font-sans leading-relaxed ${
-                  msg.role === 'user'
-                    ? 'bg-surface-secondary text-ink ml-6'
-                    : 'bg-brand-50 text-ink mr-6 border border-brand-100'
-                }`}
-              >
-                {msg.text}
-              </div>
-            ))}
-            {chatLoading && (
-              <div className="flex items-center gap-2 text-ink-muted text-xs ml-1">
-                <Loader2 size={11} className="animate-spin" />
-                Thinking...
-              </div>
-            )}
-            <div ref={chatEndRef} />
-          </div>
-
-          {/* Input */}
-          <div className="px-3 pb-3 pt-2 flex gap-2 border-t border-stone-150 shrink-0">
-            <input
-              data-testid="chat-input"
-              value={chatInput}
-              onChange={e => setChatInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleChatSend()}
-              placeholder="Tell me your situation..."
-              className="flex-1 text-xs font-sans border border-stone-150 rounded-lg px-3 py-2 focus:outline-none bg-canvas"
-            />
-            <button
-              data-testid="chat-send-btn"
-              onClick={handleChatSend}
-              disabled={chatLoading || !chatInput.trim()}
-              className="p-2 rounded-lg text-white disabled:opacity-40 transition-opacity"
-              style={{ backgroundColor: '#C85A32' }}
-            >
-              <Send size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ── Plan Chat Drawer ── */}
+      <PlanChatDrawer
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        task={task}
+        profile={profile}
+        user={user}
+        onApplied={() => setRefreshKey(k => k + 1)}
+      />
 
       {/* ── Chat toggle button — fixed bottom right ── */}
       <button

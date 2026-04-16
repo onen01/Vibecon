@@ -60,6 +60,7 @@ create policy "Users can read own profile" on profiles for select using (auth.ui
 ```
 
 ## What's Been Implemented
+- [2026-04-16] Plan Chat Drawer — bottom sheet (60% height, slide-up animation, dark overlay), quick chips, textarea, AI response card with "Apply This Change" / "Never mind", saves to plan_chat Supabase table, updates study_plan on apply, success toast via sonner
 - [2026-04-16] Vite setup (migrated from CRA), `allowedHosts: true`, JSX support via `.jsx` entry
 - [2026-04-16] Supabase client configured in `src/lib/supabase.js`
 - [2026-04-16] Global styles — CSS variables, Spectral + Outfit fonts via Google Fonts
