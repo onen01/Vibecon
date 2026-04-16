@@ -65,6 +65,13 @@ create policy "Users can read own profile" on profiles for select using (auth.ui
 - [2026-04-16] Global styles — CSS variables, Spectral + Outfit fonts via Google Fonts
 - [2026-04-16] Tailwind extended with full brand color system + font families
 - [2026-04-16] React Router DOM with all 9 routes (stubs)
+- [2026-04-16] Auth page — Signup/Login with Supabase, split-screen, pill tabs, email verify OFF
+- [2026-04-16] OnboardingStep1 — Name, exam date, hours/day form → saves to `profiles`
+- [2026-04-16] Core AI agents — diagnosticAgent, plannerAgent, questionGenerator, adaptiveEngine, planChatAgent
+- [2026-04-16] JSON data files in `public/data/` — syllabus, prerequisites, weightage
+- [2026-04-16] OnboardingStep2 — 20-question diagnostic test, AI analysis, Supabase saves
+- [2026-04-16] CORS fix — AI calls moved to FastAPI backend proxy `/api/ai/proxy` using emergentintegrations
+- [2026-04-16] OnboardingStep3 — Results page: subject bars, chapter heatmap, summary, Start Learning CTA
 
 ## Prioritized Backlog
 

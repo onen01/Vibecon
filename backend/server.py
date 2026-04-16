@@ -6,13 +6,21 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -36,6 +44,13 @@ class StatusCheck(BaseModel):
 
 class StatusCheckCreate(BaseModel):
     client_name: str
+
+class AIProxyRequest(BaseModel):
+    system_prompt: str
+    user_message: str
+
+class AIProxyResponse(BaseModel):
+    text: str
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
@@ -66,6 +81,24 @@ async def get_status_checks():
     
     return status_checks
 
+@api_router.post("/ai/proxy", response_model=AIProxyResponse)
+async def ai_proxy(request: AIProxyRequest):
+    """Proxy endpoint for Claude AI calls — avoids browser CORS restrictions."""
+    api_key = os.environ.get('EMERGENT_LLM_KEY')
+    session_id = str(uuid.uuid4())
+
+    chat = LlmChat(
+        api_key=api_key,
+        session_id=session_id,
+        system_message=request.system_prompt,
+    ).with_model("anthropic", "claude-4-sonnet-20250514")
+
+    user_msg = UserMessage(text=request.user_message)
+    response_text = await chat.send_message(user_msg)
+
+    logger.info(f"[AI proxy] session={session_id} response_len={len(response_text)}")
+    return AIProxyResponse(text=response_text)
+
 # Include the router in the main app
 app.include_router(api_router)
 
@@ -76,13 +109,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
