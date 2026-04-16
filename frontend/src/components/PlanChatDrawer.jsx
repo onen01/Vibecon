@@ -99,24 +99,25 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
     }
   }
 
-  return (
-    <>
-      {/* Dark overlay */}
-      <div
-        data-testid="plan-chat-overlay"
-        className={`fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${
-          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-        onClick={handleClose}
-      />
+  // Only mount when open — the container's onClick handles overlay dismiss,
+  // the drawer panel stops propagation so inner clicks never reach the overlay.
+  if (!isOpen) return null;
 
-      {/* Drawer */}
+  return (
+    <div
+      data-testid="plan-chat-overlay"
+      className="fixed inset-0 z-50 flex items-end"
+      onClick={handleClose}
+    >
+      {/* Dark backdrop */}
+      <div className="absolute inset-0 bg-black/40" />
+
+      {/* Drawer panel — stopPropagation keeps all inner clicks inside the panel */}
       <div
         data-testid="plan-chat-drawer"
-        className={`fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl flex flex-col transition-transform duration-300 ease-out ${
-          isOpen ? 'translate-y-0' : 'translate-y-full'
-        }`}
+        className="relative w-full bg-white rounded-t-3xl shadow-2xl flex flex-col animate-slide-up"
         style={{ height: '60vh' }}
+        onClick={e => e.stopPropagation()}
       >
         {/* Drag handle */}
         <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mt-3 shrink-0" />
@@ -204,18 +205,9 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
               className="flex-1 flex flex-col items-center justify-center gap-3"
             >
               <div className="flex gap-1.5">
-                <span
-                  className="w-2 h-2 rounded-full bg-brand-300 animate-bounce"
-                  style={{ animationDelay: '0ms' }}
-                />
-                <span
-                  className="w-2 h-2 rounded-full bg-brand-300 animate-bounce"
-                  style={{ animationDelay: '150ms' }}
-                />
-                <span
-                  className="w-2 h-2 rounded-full bg-brand-300 animate-bounce"
-                  style={{ animationDelay: '300ms' }}
-                />
+                <span className="w-2 h-2 rounded-full bg-brand-300 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-brand-300 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-brand-300 animate-bounce" style={{ animationDelay: '300ms' }} />
               </div>
               <p className="text-sm font-sans text-ink-muted">Adjusting your plan...</p>
             </div>
@@ -264,6 +256,6 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
