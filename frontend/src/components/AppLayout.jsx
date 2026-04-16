@@ -21,7 +21,7 @@ export default function AppLayout({ children }) {
     <div className="min-h-screen bg-canvas flex flex-col">
       {/* ── Top navbar ── */}
       <nav className="sticky top-0 z-50 bg-white border-b border-stone-150">
-        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between gap-6">
+        <div className="max-w-2xl mx-auto px-5 h-14 flex items-center justify-between gap-6">
 
           {/* Logo */}
           <Link to="/today" className="text-sm font-sans font-semibold text-ink tracking-wide shrink-0">
