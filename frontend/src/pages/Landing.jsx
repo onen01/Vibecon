@@ -1,169 +1,191 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Brain, Map, MessageSquare } from 'lucide-react';
 
-const HERO_3D = 'https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/4efa4736d9b58a133882b4458a2bd752a07aee0829c4237e611d30a281fc11ba.png';
-const TEXTURE = 'https://static.prod-images.emergentagent.com/jobs/1d587f35-dbfc-49ad-8225-b0b513cf7826/images/d85f6c74b126a8231cf3e97bac4d95539e7908957e778a68817cbbeb0cc593ba.png';
+const CHIPS = [
+  { label: 'JEE 2026', active: true },
+  { label: 'NEET', active: false },
+  { label: 'UPSC', active: false },
+  { label: 'Learn to Code', active: false },
+];
 
-const FEATURES = [
+const HOW_IT_WORKS = [
   {
-    icon: Brain,
-    title: 'Knows Your Gaps',
-    desc: 'A 20-question diagnostic maps every weak chapter before you study a single page.',
+    step: '01',
+    title: 'You take a 15-min diagnostic',
+    desc: 'We map exactly which topics you know and which you don\'t.',
   },
   {
-    icon: Map,
-    title: 'Rebuilds Every Day',
-    desc: "Wrong answer last night? Tomorrow's plan changes tonight. No two days are the same.",
+    step: '02',
+    title: 'We build your personal plan',
+    desc: 'Ordered by what matters most for your exam and your specific gaps.',
   },
   {
-    icon: MessageSquare,
-    title: 'AI Study Chat',
-    desc: 'Tell your AI coach "I need 2 days off" — your full roadmap adjusts instantly.',
+    step: '03',
+    title: 'It adapts every single day',
+    desc: 'Got something wrong today? Tomorrow\'s plan changes automatically.',
   },
 ];
 
 export default function Landing() {
-  return (
-    <div className="min-h-screen bg-canvas">
+  const [toast, setToast] = useState(false);
 
-      {/* ── Navbar ── */}
-      <nav className="sticky top-0 z-50 bg-canvas/90 backdrop-blur-xl border-b border-stone-150">
-        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
-          <span className="text-sm font-sans font-semibold text-ink tracking-wide">
-            Adapt<span className="text-brand-400">IQ</span>
+  function showToast() {
+    if (toast) return;
+    setToast(true);
+    setTimeout(() => setToast(false), 2800);
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+
+      {/* ── NAV ── */}
+      <nav className="sticky top-0 z-50 bg-white border-b border-gray-100">
+        <div className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+          {/* Logo */}
+          <span className="text-base font-sans font-semibold text-gray-900 tracking-tight">
+            Adapt<span style={{ color: '#6C63FF' }}>IQ</span>
           </span>
-          <div className="flex items-center gap-3">
-            <Link
-              to="/auth"
-              data-testid="nav-login-btn"
-              className="text-sm font-sans font-medium text-ink-muted hover:text-ink transition-colors px-3 py-1.5"
-            >
-              Log In
-            </Link>
-            <Link
-              to="/auth"
-              data-testid="nav-signup-btn"
-              className="bg-brand-400 text-white rounded-full px-5 py-2 text-sm font-sans font-medium hover:bg-brand-500 transition-colors"
-            >
-              Sign Up Free
-            </Link>
-          </div>
+
+          {/* Log In */}
+          <Link
+            to="/auth"
+            data-testid="nav-login-btn"
+            className="text-sm font-sans font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-full px-5 py-2 transition-colors"
+          >
+            Log in
+          </Link>
         </div>
       </nav>
 
-      {/* ── Hero ── */}
-      <section
-        className="relative overflow-hidden"
-        style={{ backgroundImage: `url(${TEXTURE})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-      >
-        <div className="absolute inset-0 bg-canvas/80" />
-        <div className="relative max-w-5xl mx-auto px-6 pt-20 pb-24 flex flex-col lg:flex-row items-center gap-12">
-
-          {/* Text */}
-          <div className="flex-1 text-center lg:text-left">
-            <p className="text-xs font-sans uppercase tracking-[0.2em] font-semibold text-brand-500 mb-5">
-              ADAPTIQ FOR JEE
-            </p>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif tracking-tight text-ink leading-tight mb-6">
-              Study smarter.<br />Not the same<br />as everyone else.
-            </h1>
-            <p className="text-base font-sans text-ink-muted leading-relaxed max-w-md mb-8 mx-auto lg:mx-0">
-              98.9% of JEE students fail because every platform gives them the same content.
-              AdaptIQ gives you a plan built entirely around <em>your</em> gaps — and rebuilds it every single day.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
-              <Link
-                to="/auth"
-                data-testid="hero-cta-btn"
-                className="inline-flex items-center justify-center gap-2 bg-brand-400 text-white rounded-full px-7 py-3.5 font-sans font-medium text-sm hover:bg-brand-500 transition-colors"
-              >
-                Start Free Diagnostic
-                <ArrowRight size={16} strokeWidth={1.5} />
-              </Link>
-              <Link
-                to="/auth"
-                data-testid="hero-login-link"
-                className="inline-flex items-center justify-center gap-2 bg-transparent text-ink border border-stone-150 rounded-full px-7 py-3.5 font-sans font-medium text-sm hover:bg-surface-secondary transition-colors"
-              >
-                Already have an account
-              </Link>
-            </div>
-          </div>
-
-          {/* 3D asset */}
-          <div className="flex-shrink-0 w-64 lg:w-80">
-            <img
-              src={HERO_3D}
-              alt="AdaptIQ AI visual"
-              className="w-full object-contain drop-shadow-2xl animate-[fade-in_0.6s_ease-out_forwards]"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Stats bar ── */}
-      <div className="bg-white border-y border-stone-150">
-        <div className="max-w-5xl mx-auto px-6 py-6 grid grid-cols-3 divide-x divide-stone-150">
-          {[
-            { num: '1.5M', label: 'students appear for JEE yearly' },
-            { num: '98.9%', label: 'fail with generic coaching' },
-            { num: '100%', label: 'personalised plan with AdaptIQ' },
-          ].map(({ num, label }) => (
-            <div key={num} className="px-6 text-center first:pl-0 last:pr-0">
-              <p className="text-2xl font-serif text-brand-400 font-medium">{num}</p>
-              <p className="text-xs font-sans text-ink-muted mt-1">{label}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Features ── */}
-      <section className="max-w-5xl mx-auto px-6 py-20">
-        <div className="text-center mb-12">
-          <p className="text-xs font-sans uppercase tracking-[0.2em] font-semibold text-brand-500 mb-3">
-            HOW IT WORKS
-          </p>
-          <h2 className="text-3xl sm:text-4xl font-serif text-ink tracking-tight">
-            A plan that actually knows you
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {FEATURES.map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="bg-white border border-stone-150 rounded-2xl p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300"
-            >
-              <div className="w-10 h-10 rounded-xl bg-brand-100 flex items-center justify-center mb-4">
-                <Icon size={20} strokeWidth={1.5} className="text-brand-500" />
-              </div>
-              <h3 className="text-lg font-serif text-ink mb-2">{title}</h3>
-              <p className="text-sm font-sans text-ink-muted leading-relaxed">{desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Bottom CTA ── */}
-      <section className="bg-brand-100 border-t border-stone-150">
-        <div className="max-w-5xl mx-auto px-6 py-16 text-center">
-          <h2 className="text-3xl sm:text-4xl font-serif text-ink tracking-tight mb-4">
-            Ready to stop studying blind?
-          </h2>
-          <p className="text-base font-sans text-ink-muted mb-8 max-w-md mx-auto">
-            Take your free 20-question diagnostic. Know exactly where you stand in under 15 minutes.
+      {/* ── HERO ── */}
+      <section className="bg-[#0A0A0F] py-20 px-6">
+        <div className="max-w-2xl mx-auto text-center">
+          <h1
+            className="font-sans font-semibold text-white leading-snug mb-5"
+            style={{ fontSize: '26px' }}
+            data-testid="hero-tagline"
+          >
+            The AI that adapts to you.<br />
+            Not the other way around.
+          </h1>
+          <p
+            className="font-sans text-gray-400 leading-relaxed mb-8 mx-auto"
+            style={{ fontSize: '14px', maxWidth: '380px' }}
+          >
+            Tell AdaptIQ your goal. It builds your personal learning plan and
+            rebuilds it every day based on what you got wrong.
           </p>
           <Link
             to="/auth"
-            data-testid="bottom-cta-btn"
-            className="inline-flex items-center gap-2 bg-brand-400 text-white rounded-full px-8 py-3.5 font-sans font-medium text-sm hover:bg-brand-500 transition-colors"
+            data-testid="hero-cta-btn"
+            className="inline-block font-sans font-medium text-sm text-white rounded-full px-7 py-3 transition-colors"
+            style={{ backgroundColor: '#6C63FF' }}
+            onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#5A52E0')}
+            onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#6C63FF')}
           >
-            Get Started — It's Free
-            <ArrowRight size={16} strokeWidth={1.5} />
+            Get started free
           </Link>
         </div>
       </section>
 
+      {/* ── BUILT FOR ── */}
+      <section className="py-12 px-6 border-b border-gray-100">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-xs font-sans text-gray-400 uppercase tracking-widest text-center mb-5">
+            currently available for
+          </p>
+          <div className="flex flex-wrap justify-center gap-3" data-testid="chips-row">
+            {CHIPS.map(({ label, active }) =>
+              active ? (
+                <Link
+                  key={label}
+                  to="/auth"
+                  data-testid={`chip-${label.toLowerCase().replace(/\s+/g, '-')}`}
+                  className="text-sm font-sans font-medium text-white rounded-full px-5 py-2 transition-colors"
+                  style={{ backgroundColor: '#6C63FF' }}
+                >
+                  {label}
+                </Link>
+              ) : (
+                <button
+                  key={label}
+                  data-testid={`chip-${label.toLowerCase().replace(/\s+/g, '-')}`}
+                  onClick={showToast}
+                  className="text-sm font-sans font-medium text-gray-400 bg-gray-100 rounded-full px-5 py-2 cursor-pointer hover:bg-gray-200 transition-colors"
+                >
+                  {label}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ── */}
+      <section className="py-16 px-6 flex-1">
+        <div className="max-w-xl mx-auto">
+          <p className="text-xs font-sans text-gray-400 uppercase tracking-widest text-center mb-10">
+            how it works
+          </p>
+          <div className="flex flex-col gap-4">
+            {HOW_IT_WORKS.map(({ step, title, desc }) => (
+              <div
+                key={step}
+                data-testid={`how-card-${step}`}
+                className="bg-white border border-gray-100 rounded-2xl p-6 flex gap-5 items-start"
+                style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}
+              >
+                <span
+                  className="text-xs font-sans font-semibold shrink-0 mt-0.5"
+                  style={{ color: '#6C63FF' }}
+                >
+                  {step}
+                </span>
+                <div>
+                  <p className="text-sm font-sans font-semibold text-gray-900 mb-1">
+                    {title}
+                  </p>
+                  <p className="text-sm font-sans text-gray-500 leading-relaxed">
+                    {desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* CTA below cards */}
+          <div className="text-center mt-10">
+            <Link
+              to="/auth"
+              data-testid="bottom-cta-btn"
+              className="inline-block font-sans font-medium text-sm text-white rounded-full px-7 py-3 transition-colors"
+              style={{ backgroundColor: '#6C63FF' }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#5A52E0')}
+              onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#6C63FF')}
+            >
+              Start your diagnostic
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <footer className="py-6 px-6 border-t border-gray-100">
+        <p className="text-xs font-sans text-gray-400 text-center">
+          AdaptIQ • Built at VibeCon 2026
+        </p>
+      </footer>
+
+      {/* ── TOAST ── */}
+      {toast && (
+        <div
+          data-testid="coming-soon-toast"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm font-sans px-5 py-3 rounded-full shadow-lg z-50"
+          style={{ whiteSpace: 'nowrap' }}
+        >
+          Coming soon. JEE is available now.
+        </div>
+      )}
     </div>
   );
 }
