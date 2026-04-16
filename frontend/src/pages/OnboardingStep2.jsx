@@ -14,12 +14,10 @@ const SUBJECT_COUNTS = { Physics: 7, Chemistry: 6, Maths: 7 };
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 const TOTAL_Q = 20;
 const MASTERY_SCORES = { gap: 10, weak: 35, moderate: 65, strong: 90 };
-const LOADING_MSGS = [
-  'Analysing your answers...',
-  'Mapping your knowledge gaps...',
-  'Building your roadmap...',
-  'Almost ready...',
-];
+
+const LS_QUESTIONS = 'diagnostic_questions';
+const LS_ANSWERS   = 'diagnostic_answers';
+const LS_INDEX     = 'diagnostic_current_index';
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -59,103 +57,167 @@ export default function OnboardingStep2() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [questions, setQuestions]          = useState([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOption, setSelectedOption] = useState(null); // 'A'|'B'|'C'|'D'|null
-  const [skipped, setSkipped] = useState(false);
-  const [answers, setAnswers] = useState([]);
-  const [profile, setProfile] = useState(null);
-  const [preparing, setPreparing] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
-  const [error, setError] = useState('');
+  const [questions, setQuestions]       = useState([]);
+  const [currentIdx, setCurrentIdx]     = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [skipped, setSkipped]           = useState(false);
+  const [answerMap, setAnswerMap]       = useState({});  // { chapter: 'A'|'B'|'C'|'D'|null }
+  const [profile, setProfile]           = useState(null);
+  const [preparing, setPreparing]       = useState(true);
+  const [submitting, setSubmitting]     = useState(false);
+  const [error, setError]               = useState('');
 
-  // Load JSON data + profile on mount
+  // ── Init: check diagnostic_complete, restore or generate questions ────────
+
   useEffect(() => {
     if (!user) return;
-    Promise.all([
-      loadData('weightage'),
-      supabase.from('profiles').select('exam_date, hours_per_day').eq('id', user.id).single(),
-    ]).then(([wData, { data: profileData }]) => {
-      setQuestions(buildQuestions(wData));
+
+    async function init() {
+      // 1. Fetch profile — check if diagnostic already done
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('exam_date, hours_per_day, diagnostic_complete')
+        .eq('id', user.id)
+        .single();
+
       setProfile(profileData);
+
+      if (profileData?.diagnostic_complete) {
+        console.log('[Step2] Diagnostic already complete — redirecting to /today');
+        navigate('/today');
+        return;
+      }
+
+      // 2. Restore questions from localStorage, or generate fresh
+      const savedQs      = localStorage.getItem(LS_QUESTIONS);
+      const savedAnswers = localStorage.getItem(LS_ANSWERS);
+      const savedIdx     = localStorage.getItem(LS_INDEX);
+
+      let qs;
+      if (savedQs) {
+        qs = JSON.parse(savedQs);
+        console.log('[Step2] Restored', qs.length, 'questions from localStorage');
+      } else {
+        const wData = await loadData('weightage');
+        qs = buildQuestions(wData);
+        localStorage.setItem(LS_QUESTIONS, JSON.stringify(qs));
+        console.log('[Step2] Generated fresh questions, saved to localStorage');
+      }
+
+      setQuestions(qs);
+
+      if (savedAnswers) {
+        const map = JSON.parse(savedAnswers);
+        setAnswerMap(map);
+        console.log('[Step2] Restored', Object.keys(map).length, 'saved answers');
+      }
+
+      if (savedIdx !== null) {
+        setCurrentIdx(parseInt(savedIdx, 10));
+      }
+
       setPreparing(false);
-    });
-  }, [user]);
+    }
 
-  // Rotate loading message while submitting
+    init();
+  }, [user, navigate]);
+
+  // ── Sync selectedOption/skipped when question changes ────────────────────
+
   useEffect(() => {
-    if (!submitting) return;
-    const id = setInterval(() => setLoadingMsgIdx(i => (i + 1) % LOADING_MSGS.length), 2000);
-    return () => clearInterval(id);
-  }, [submitting]);
+    if (questions.length === 0) return;
+    const chapter = questions[currentIdx]?.chapter;
+    if (!chapter) return;
 
-  // ── derived ──────────────────────────────────────────────────────────────
+    if (chapter in answerMap) {
+      const saved = answerMap[chapter];
+      setSelectedOption(saved);        // null means skipped, string means selected
+      setSkipped(saved === null);
+    } else {
+      setSelectedOption(null);
+      setSkipped(false);
+    }
+  }, [currentIdx, questions]); // intentionally omit answerMap to avoid re-running on every keystroke
 
-  const currentQ  = questions[currentIdx];
-  const isLast    = currentIdx === TOTAL_Q - 1;
-  const canNext   = selectedOption !== null || skipped;
-  const progress  = ((currentIdx + 1) / TOTAL_Q) * 100;
+  // ── Derived ───────────────────────────────────────────────────────────────
 
-  // ── handlers ─────────────────────────────────────────────────────────────
+  const currentQ = questions[currentIdx];
+  const isLast   = currentIdx === TOTAL_Q - 1;
+  const canNext  = selectedOption !== null || skipped;
+  const progress = ((currentIdx + 1) / TOTAL_Q) * 100;
 
-  function makeAnswer(opt) {
-    return {
-      chapter: currentQ.chapter,
-      subject: currentQ.subject,
-      selectedAnswer: opt,
-      correct: opt !== null && opt === currentQ.correctAnswer,
-      difficulty: currentQ.difficulty,
-    };
-  }
+  // ── Handlers ──────────────────────────────────────────────────────────────
 
   function handleSelect(label) {
     setSelectedOption(label);
     setSkipped(false);
+
+    // Persist answer immediately
+    const newMap = { ...answerMap, [currentQ.chapter]: label };
+    setAnswerMap(newMap);
+    localStorage.setItem(LS_ANSWERS, JSON.stringify(newMap));
+    localStorage.setItem(LS_INDEX, String(currentIdx));
   }
 
   function handleSkip() {
     setSkipped(true);
     setSelectedOption(null);
+
+    // Persist skip immediately (null = skipped)
+    const newMap = { ...answerMap, [currentQ.chapter]: null };
+    setAnswerMap(newMap);
+    localStorage.setItem(LS_ANSWERS, JSON.stringify(newMap));
+    localStorage.setItem(LS_INDEX, String(currentIdx));
   }
 
   function handleNext() {
-    const opt = skipped ? null : selectedOption;
-    const newAnswers = [...answers, makeAnswer(opt)];
-    setAnswers(newAnswers);
-
     if (isLast) {
-      submitTest(newAnswers);
+      submitTest();
     } else {
-      setCurrentIdx(i => i + 1);
-      setSelectedOption(null);
-      setSkipped(false);
+      const nextIdx = currentIdx + 1;
+      setCurrentIdx(nextIdx);
+      localStorage.setItem(LS_INDEX, String(nextIdx));
     }
   }
 
-  async function submitTest(finalAnswers) {
+  // ── Submit ────────────────────────────────────────────────────────────────
+
+  async function submitTest() {
     setSubmitting(true);
     setError('');
 
     try {
-      console.log('[Step2] Submit started. Total answers:', finalAnswers.length);
+      // Read source of truth from localStorage
+      const savedAnswers = JSON.parse(localStorage.getItem(LS_ANSWERS) || '{}');
+      const savedQs      = JSON.parse(localStorage.getItem(LS_QUESTIONS) || '[]');
 
-      // Load data files
-      console.log('[Step2] Loading data files...');
+      // Build finalAnswers from questions + answerMap
+      const finalAnswers = savedQs.map(q => ({
+        chapter: q.chapter,
+        subject: q.subject,
+        selectedAnswer: savedAnswers[q.chapter] ?? null,
+        correct:
+          savedAnswers[q.chapter] !== undefined &&
+          savedAnswers[q.chapter] !== null &&
+          savedAnswers[q.chapter] === q.correctAnswer,
+        difficulty: q.difficulty,
+      }));
+
+      console.log('[Step2] Submit started.', finalAnswers.length, 'answers');
+
       const [weightageData, prerequisites] = await Promise.all([
         loadData('weightage'),
         loadData('prerequisites'),
       ]);
-      console.log('[Step2] Data loaded. Subjects:', Object.keys(weightageData));
 
-      // 1. Diagnostic agent → heatmap + subject scores
+      // 1. Diagnostic agent
       console.log('[Step2] Calling diagnostic agent...');
       const diagnosticResult = await runDiagnosticAgent(finalAnswers);
       console.log('[Step2] Diagnostic result:', JSON.stringify(diagnosticResult));
       const { heatmap } = diagnosticResult;
       if (!heatmap) throw new Error('Diagnostic agent returned no heatmap');
 
-      // 2. Build chapter_mastery rows
+      // 2. Save chapter_mastery
       const masteryRows = [];
       for (const [subject, chapters] of Object.entries(heatmap)) {
         for (const [chapter, level] of Object.entries(chapters)) {
@@ -169,17 +231,13 @@ export default function OnboardingStep2() {
         }
       }
       console.log('[Step2] Saving', masteryRows.length, 'chapter_mastery rows...');
-
-      // 3. Save chapter_mastery — delete existing rows first, then insert fresh
       await supabase.from('chapter_mastery').delete().eq('student_id', user.id);
-      const { error: masteryError } = await supabase
-        .from('chapter_mastery')
-        .insert(masteryRows);
+      const { error: masteryError } = await supabase.from('chapter_mastery').insert(masteryRows);
       if (masteryError) throw new Error('chapter_mastery insert failed: ' + masteryError.message);
       console.log('[Step2] chapter_mastery saved OK');
 
-      // 4. Planner agent → day-by-day plan (AFTER mastery is saved)
-      console.log('[Step2] Calling planner agent. exam_date:', profile?.exam_date);
+      // 3. Planner agent
+      console.log('[Step2] Calling planner agent...');
       const planResult = await runPlannerAgent(
         heatmap,
         profile?.exam_date,
@@ -187,42 +245,44 @@ export default function OnboardingStep2() {
         profile?.hours_per_day || 4,
         prerequisites
       );
-      console.log('[Step2] Plan result. Days:', planResult.plan?.length, 'totalDays:', planResult.totalDays);
+      console.log('[Step2] Plan days:', planResult.plan?.length);
       if (!planResult.plan || planResult.plan.length === 0) throw new Error('Planner returned empty plan');
 
-      // 5. Save study_plan — delete existing, insert in batches of 50
-      const planRows = (planResult.plan || []).map(item => ({
-        student_id: user.id,
-        day_number: item.day_number,
+      // 4. Save study_plan
+      const planRows = planResult.plan.map(item => ({
+        student_id:     user.id,
+        day_number:     item.day_number,
         scheduled_date: item.scheduled_date,
-        chapter: item.chapter,
-        subject: item.subject,
-        class: item.class,
-        reason: item.reason,
+        chapter:        item.chapter,
+        subject:        item.subject,
+        class:          item.class,
+        reason:         item.reason,
         estimated_hours: item.estimated_hours,
-        type: item.type,
+        type:           item.type,
         priority_score: item.priority_score,
-        status: 'pending',
+        status:         'pending',
       }));
       console.log('[Step2] Saving', planRows.length, 'study_plan rows...');
       await supabase.from('study_plan').delete().eq('student_id', user.id);
       for (let i = 0; i < planRows.length; i += 50) {
-        const batch = planRows.slice(i, i + 50);
-        const { error: planError } = await supabase.from('study_plan').insert(batch);
+        const { error: planError } = await supabase.from('study_plan').insert(planRows.slice(i, i + 50));
         if (planError) throw new Error('study_plan insert failed: ' + planError.message);
       }
       console.log('[Step2] study_plan saved OK');
 
-      // 6. Mark diagnostic complete (non-blocking if column missing)
-      console.log('[Step2] Marking diagnostic complete...');
+      // 5. Mark diagnostic complete
       const { error: profileError } = await supabase
         .from('profiles')
         .update({ diagnostic_complete: true })
         .eq('id', user.id);
       if (profileError) console.warn('[Step2] profiles update warning:', profileError.message);
-      else console.log('[Step2] Profile updated OK');
 
-      console.log('[Step2] All done — navigating to /onboarding/step3');
+      // 6. Clear localStorage — only after all saves succeed
+      localStorage.removeItem(LS_QUESTIONS);
+      localStorage.removeItem(LS_ANSWERS);
+      localStorage.removeItem(LS_INDEX);
+      console.log('[Step2] localStorage cleared. Navigating to /onboarding/step3');
+
       navigate('/onboarding/step3');
     } catch (err) {
       console.error('[Step2] Submit FAILED:', err.message, err);
@@ -231,7 +291,7 @@ export default function OnboardingStep2() {
     }
   }
 
-  // ── render ───────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────────
 
   if (preparing) {
     return (
@@ -302,7 +362,6 @@ export default function OnboardingStep2() {
                   }`}
                   style={isSelected ? { borderColor: '#6C63FF' } : {}}
                 >
-                  {/* Letter badge */}
                   <span
                     className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-sans font-bold transition-all"
                     style={
@@ -313,7 +372,6 @@ export default function OnboardingStep2() {
                   >
                     {label}
                   </span>
-                  {/* Option text */}
                   <span
                     className={`text-sm font-sans leading-relaxed ${
                       isSelected ? 'text-ink font-medium' : 'text-ink'
@@ -326,7 +384,6 @@ export default function OnboardingStep2() {
             })}
           </div>
 
-          {/* Skipped indicator */}
           {skipped && (
             <p className="text-xs font-sans text-ink-muted mt-4 text-center">
               This question will be marked as skipped
@@ -335,7 +392,7 @@ export default function OnboardingStep2() {
         </div>
       </div>
 
-      {/* ── Bottom nav bar ── */}
+      {/* ── Bottom nav ── */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-stone-150 px-6 py-4">
         <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
           <button
@@ -357,7 +414,7 @@ export default function OnboardingStep2() {
         </div>
       </div>
 
-      {/* ── Error snackbar ── */}
+      {/* ── Error banner (top of screen so it can't be missed) ── */}
       {error && (
         <div
           data-testid="submit-error"
@@ -390,7 +447,7 @@ export default function OnboardingStep2() {
               data-testid="loading-message"
               className="text-lg font-sans font-medium text-ink"
             >
-              {LOADING_MSGS[loadingMsgIdx]}
+              Building your personalised plan...
             </p>
             <p className="text-sm font-sans text-ink-muted mt-2">
               This takes about 15–20 seconds
