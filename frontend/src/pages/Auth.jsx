@@ -7,25 +7,9 @@ const STUDENT_IMAGE = 'https://images.unsplash.com/photo-1763890965393-1cea43558
 
 export default function Auth() {
   const [tab, setTab] = useState('signup');
-  const [toast, setToast] = useState('');
   const navigate = useNavigate();
 
-  function showToast(msg) {
-    setToast(msg);
-    setTimeout(() => setToast(''), 4000);
-  }
-
-  function handleSignUpSuccess(hasSession) {
-    showToast('Account created! Please log in.');
-    setTab('login');
-    // If email confirmation is off, session exists — still ask them to log in explicitly
-    if (hasSession) {
-      // Could auto-navigate, but per spec we show success and ask to log in
-    }
-  }
-
   return (
-    <>
     <div className="min-h-screen bg-canvas flex">
       {/* Left panel — decorative (hidden on mobile) */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
@@ -97,30 +81,17 @@ export default function Auth() {
 
           {/* Form */}
           {tab === 'signup' ? (
-            <SignUpForm onSuccess={handleSignUpSuccess} />
+            <SignUpForm navigate={navigate} />
           ) : (
             <LoginForm navigate={navigate} />
           )}
         </div>
       </div>
     </div>
-
-    {/* ── Success toast ── */}
-    {toast && (
-      <div
-        data-testid="signup-success-toast"
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-green-200 text-green-800 text-sm font-sans px-5 py-3 rounded-full shadow-lg"
-        style={{ whiteSpace: 'nowrap' }}
-      >
-        <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
-        {toast}
-      </div>
-    )}
-    </>
   );
 }
 
-function SignUpForm({ onSuccess }) {
+function SignUpForm({ navigate }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -153,11 +124,8 @@ function SignUpForm({ onSuccess }) {
       }, { onConflict: 'id' });
     }
 
-    if (data?.session) {
-      onSuccess(true);
-    } else {
-      onSuccess(false);
-    }
+    // Redirect immediately — email verification must be disabled in Supabase Dashboard
+    navigate('/onboarding/step1');
   }
 
   return (
