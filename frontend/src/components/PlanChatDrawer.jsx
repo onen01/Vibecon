@@ -42,60 +42,135 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
 
   async function handleApply() {
     if (!aiResult || applying) return;
+
+    // STEP 1 — loading state immediately, drawer stays open
     setApplying(true);
+
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today     = new Date().toISOString().split('T')[0];
+      const action    = aiResult.action;
+      const pauseDays = Math.max(1, aiResult.pauseDays || 1);
 
-      // Save conversation log — non-blocking, won't fail the apply if schema differs
-      try {
-        await supabase.from('plan_chat').insert({
-          student_id:   user.id,
-          user_message: input.trim(),
-          ai_response:  aiResult.responseMessage,
-          plan_change:  aiResult.planChange,
-        });
-      } catch {
-        // log failure is silent — plan changes still proceed
-      }
+      // ── STEP 2 — Apply changes based on action ──────────────────────────
 
-      // Apply plan changes based on AI action
-      if (aiResult.action === 'pause' && aiResult.pauseDays > 0) {
-        const future = new Date();
-        future.setDate(future.getDate() + aiResult.pauseDays);
-        await supabase
+      if (action === 'pause' || action === 'custom') {
+        // Fetch all pending rows from today onwards
+        const { data: pendingRows, error: fetchErr } = await supabase
           .from('study_plan')
-          .update({ status: 'paused' })
+          .select('id, scheduled_date, day_number')
           .eq('student_id', user.id)
           .eq('status', 'pending')
-          .lte('scheduled_date', future.toISOString().split('T')[0]);
+          .gte('scheduled_date', today)
+          .order('scheduled_date', { ascending: true });
+
+        if (fetchErr) throw new Error('Fetch failed: ' + fetchErr.message);
+
+        // Shift every pending row forward by pauseDays
+        const updates = (pendingRows || []).map(row => {
+          const d = new Date(row.scheduled_date + 'T00:00:00');
+          d.setDate(d.getDate() + pauseDays);
+          return supabase
+            .from('study_plan')
+            .update({
+              scheduled_date: d.toISOString().split('T')[0],
+              day_number:     (row.day_number || 0) + pauseDays,
+            })
+            .eq('id', row.id);
+        });
+
+        const results = await Promise.all(updates);
+        const failed  = results.filter(r => r.error);
+        if (failed.length) throw new Error('Some rows failed to update: ' + failed[0].error.message);
       }
 
-      if (aiResult.action === 'skip_chapters' && aiResult.skipChapters?.length) {
-        for (const ch of aiResult.skipChapters) {
-          await supabase
+      else if (action === 'skip_chapters' && aiResult.skipChapters?.length) {
+        const updates = aiResult.skipChapters.map(ch =>
+          supabase
             .from('study_plan')
             .update({ status: 'skipped' })
             .eq('student_id', user.id)
             .eq('chapter', ch)
-            .eq('status', 'pending');
-        }
+            .eq('status', 'pending')
+        );
+        const results = await Promise.all(updates);
+        const failed  = results.filter(r => r.error);
+        if (failed.length) throw new Error('Skip failed: ' + failed[0].error.message);
       }
 
-      if (aiResult.action === 'focus_subject' && aiResult.focusSubject) {
-        await supabase
+      else if (action === 'focus_subject' && aiResult.focusSubject) {
+        // Fetch all pending rows
+        const { data: allRows, error: fetchErr } = await supabase
           .from('study_plan')
-          .update({ status: 'paused' })
+          .select('id, subject, scheduled_date')
           .eq('student_id', user.id)
           .eq('status', 'pending')
-          .neq('subject', aiResult.focusSubject)
-          .gte('scheduled_date', today);
+          .gte('scheduled_date', today)
+          .order('scheduled_date', { ascending: true });
+
+        if (fetchErr) throw new Error('Fetch failed: ' + fetchErr.message);
+
+        const rows      = allRows || [];
+        const allDates  = rows.map(r => r.scheduled_date);
+        // Focus subject rows first, then others — keeping original date pool
+        const reordered = [
+          ...rows.filter(r => r.subject === aiResult.focusSubject),
+          ...rows.filter(r => r.subject !== aiResult.focusSubject),
+        ];
+
+        const updates = reordered.map((row, i) =>
+          supabase
+            .from('study_plan')
+            .update({ scheduled_date: allDates[i] })
+            .eq('id', row.id)
+        );
+        const results = await Promise.all(updates);
+        const failed  = results.filter(r => r.error);
+        if (failed.length) throw new Error('Focus reorder failed: ' + failed[0].error.message);
       }
 
-      toast.success('Plan updated!');
-      handleClose();
+      else if (action === 'lighten') {
+        const { data: lightRows, error: fetchErr } = await supabase
+          .from('study_plan')
+          .select('id, estimated_hours')
+          .eq('student_id', user.id)
+          .eq('status', 'pending')
+          .gte('scheduled_date', today)
+          .order('scheduled_date', { ascending: true })
+          .limit(3);
+
+        if (fetchErr) throw new Error('Fetch failed: ' + fetchErr.message);
+
+        const updates = (lightRows || []).map(row =>
+          supabase
+            .from('study_plan')
+            .update({ estimated_hours: Math.max(0.5, (row.estimated_hours || 2) / 2) })
+            .eq('id', row.id)
+        );
+        const results = await Promise.all(updates);
+        const failed  = results.filter(r => r.error);
+        if (failed.length) throw new Error('Lighten failed: ' + failed[0].error.message);
+      }
+
+      // ── STEP 3 — Log to plan_chat ────────────────────────────────────────
+      const { error: chatErr } = await supabase.from('plan_chat').insert({
+        student_id:   user.id,
+        user_message: input.trim(),
+        ai_response:  aiResult.responseMessage,
+        plan_change:  aiResult.planChange,
+      });
+      if (chatErr) console.error('[PlanChat] plan_chat insert error:', chatErr.message);
+
+      // ── STEP 4 — Refresh roadmap in parent ──────────────────────────────
       onApplied?.();
+
+      // ── STEP 5 — Close and toast ─────────────────────────────────────────
+      toast.success('Your plan has been updated!');
+      handleClose();
+
     } catch (err) {
-      toast.error('Failed to update plan. Try again.');
+      console.error('[PlanChat] handleApply error:', err.message);
+      toast.error('Could not update plan: ' + err.message);
+      // Drawer stays open — user can retry
     } finally {
       setApplying(false);
     }
