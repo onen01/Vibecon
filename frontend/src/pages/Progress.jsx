@@ -85,7 +85,7 @@ export default function Progress() {
   const prevAvg         = prevSessions.length  ? prevSessions.reduce((s, r) => s + r.score, 0)  / prevSessions.length  : null;
   const isImproving     = todayAvg !== null && (prevAvg === null || todayAvg > prevAvg);
 
-  const chapsDone = profile?.total_chapters_complete ?? planStats.completed;
+  const chapsDone = planStats.completed;
 
   // ── Loading ───────────────────────────────────────────────────────────────
 
