@@ -49,12 +49,10 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
       // Save conversation log — non-blocking, won't fail the apply if schema differs
       try {
         await supabase.from('plan_chat').insert({
-          student_id:              user.id,
-          user_message:            input.trim(),
-          ai_action:               aiResult.action,
-          ai_response:             aiResult.responseMessage,
-          plan_change_description: aiResult.planChange,
-          applied:                 true,
+          student_id:   user.id,
+          user_message: input.trim(),
+          ai_response:  aiResult.responseMessage,
+          plan_change:  aiResult.planChange,
         });
       } catch {
         // log failure is silent — plan changes still proceed
