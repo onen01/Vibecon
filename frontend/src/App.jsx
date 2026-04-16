@@ -8,6 +8,7 @@ import OnboardingStep1 from "@/pages/OnboardingStep1";
 import OnboardingStep2 from "@/pages/OnboardingStep2";
 import OnboardingStep3 from "@/pages/OnboardingStep3";
 import Today from "@/pages/Today";
+import Questions from "@/pages/Questions";
 import Roadmap from "@/pages/Roadmap";
 import Progress from "@/pages/Progress";
 import Settings from "@/pages/Settings";
@@ -22,13 +23,16 @@ function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
 
-          {/* Onboarding — protected, no app navbar yet */}
+          {/* Onboarding — protected, no app navbar */}
           <Route path="/onboarding/step1" element={<ProtectedRoute><OnboardingStep1 /></ProtectedRoute>} />
           <Route path="/onboarding/step2" element={<ProtectedRoute><OnboardingStep2 /></ProtectedRoute>} />
           <Route path="/onboarding/step3" element={<ProtectedRoute><OnboardingStep3 /></ProtectedRoute>} />
 
-          {/* App — protected + app navbar with logout */}
-          <Route path="/today"    element={<ProtectedRoute><AppLayout><Today /></AppLayout></ProtectedRoute>} />
+          {/* Today — protected, own layout (no AppLayout navbar) */}
+          <Route path="/today"     element={<ProtectedRoute><Today /></ProtectedRoute>} />
+          <Route path="/questions" element={<ProtectedRoute><Questions /></ProtectedRoute>} />
+
+          {/* App — protected + app navbar */}
           <Route path="/roadmap"  element={<ProtectedRoute><AppLayout><Roadmap /></AppLayout></ProtectedRoute>} />
           <Route path="/progress" element={<ProtectedRoute><AppLayout><Progress /></AppLayout></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><AppLayout><Settings /></AppLayout></ProtectedRoute>} />
