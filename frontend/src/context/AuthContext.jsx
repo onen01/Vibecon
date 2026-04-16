@@ -34,6 +34,7 @@ export function AuthProvider({ children }) {
 }
 
 export async function signOut() {
+  localStorage.clear();
   await supabase.auth.signOut();
 }
 
