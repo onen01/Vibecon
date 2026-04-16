@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X, Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { runPlanChatAgent } from '@/lib/agents/planChatAgent';
-import { runPlanRegeneratorAgent } from '@/lib/agents/planRegeneratorAgent';
+import { runAdaptivePlannerAgent } from '@/lib/agents/adaptivePlannerAgent';
 import { toast } from 'sonner';
 
 const CHIPS = [
@@ -50,96 +50,92 @@ export default function PlanChatDrawer({ isOpen, onClose, task, profile, user, o
     try {
       const today = new Date().toISOString().split('T')[0];
 
-      // STEP 2 — Fetch pending chapters + mastery data + profile
+      // STEP 2 — Fetch everything needed for full plan regeneration
       const [
-        { data: pendingRows,  error: planErr     },
-        { data: masteryRows,  error: masteryErr  },
-        { data: profileData,  error: profileErr  },
+        { data: masteryRows,  error: mErr  },
+        { data: planRows,     error: pErr  },
+        { data: profileData,  error: prErr },
       ] = await Promise.all([
         supabase
-          .from('study_plan')
-          .select('id, chapter, subject, class, day_number, estimated_hours, type')
-          .eq('student_id', user.id)
-          .eq('status', 'pending')
-          .order('scheduled_date', { ascending: true }),
-        supabase
           .from('chapter_mastery')
-          .select('chapter, mastery_score, mastery_level')
+          .select('chapter, subject, class, mastery_level, mastery_score')
+          .eq('student_id', user.id),
+        supabase
+          .from('study_plan')
+          .select('chapter, status')
           .eq('student_id', user.id),
         supabase
           .from('profiles')
-          .select('hours_per_day, exam_date')
+          .select('exam_date, hours_per_day')
           .eq('id', user.id)
           .single(),
       ]);
 
-      if (planErr)    throw new Error('Could not load your plan: '    + planErr.message);
-      if (masteryErr) throw new Error('Could not load mastery data: ' + masteryErr.message);
-      if (profileErr) throw new Error('Could not load profile: '      + profileErr.message);
+      if (mErr)  throw new Error('Could not load mastery: '  + mErr.message);
+      if (pErr)  throw new Error('Could not load plan: '     + pErr.message);
+      if (prErr) throw new Error('Could not load profile: '  + prErr.message);
 
-      if (!pendingRows?.length) throw new Error('No pending chapters found to reschedule.');
+      const completedChapters = (planRows || [])
+        .filter(r => r.status === 'completed')
+        .map(r => r.chapter);
 
-      // Build enriched chapter list (mastery data merged in)
-      const masteryMap = {};
-      for (const m of masteryRows || []) masteryMap[m.chapter] = m;
+      // Calculate start date (e.g. after a break)
+      let startFromDate = null;
+      const pauseDays = Math.max(0, aiResult.pauseDays || 0);
+      if (pauseDays > 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + pauseDays + 1); // day AFTER the break ends
+        startFromDate = d.toISOString().split('T')[0];
+      }
 
-      const pendingChapters = pendingRows.map(row => ({
-        chapter:       row.chapter,
-        subject:       row.subject,
-        class:         row.class || '',
-        mastery_score: masteryMap[row.chapter]?.mastery_score ?? 0,
-        mastery_level: masteryMap[row.chapter]?.mastery_level ?? 'gap',
-      }));
+      // STEP 3 — Regenerate entire pending plan via adaptive planner
+      console.log('[PlanChat] Regenerating plan. start:', startFromDate || 'tomorrow');
 
-      // STEP 3 — Regenerate plan via AI
-      console.log('[PlanChat] Regenerating plan for', pendingChapters.length, 'chapters…');
-
-      const regenResult = await runPlanRegeneratorAgent({
-        userMessage:    input.trim(),
-        planChange:     aiResult.planChange,
-        action:         aiResult.action,
-        pauseDays:      aiResult.pauseDays  || 0,
-        skipChapters:   aiResult.skipChapters || [],
-        focusSubject:   aiResult.focusSubject || null,
-        pendingChapters,
-        examDate:       profileData?.exam_date  || profile?.exam_date || '',
-        hoursPerDay:    profileData?.hours_per_day || 2,
+      const regenResult = await runAdaptivePlannerAgent({
+        masteryRows:      masteryRows || [],
+        completedChapters,
+        examDate:         profileData?.exam_date || profile?.exam_date || '',
+        hoursPerDay:      profileData?.hours_per_day || 2,
+        userConstraint:   `${input.trim()} — ${aiResult.planChange || ''}`,
+        startFromDate,
       });
 
       const newPlan = regenResult?.plan || [];
       if (!newPlan.length) throw new Error('AI returned an empty plan. Please try again.');
 
-      console.log('[PlanChat] New plan has', newPlan.length, 'rows. Saving…');
+      console.log('[PlanChat] New plan:', newPlan.length, 'rows. Saving…');
 
-      // STEP 4 — Delete ALL pending rows (completed/skipped rows are untouched)
+      // STEP 4 — Delete all future pending rows (keep today's + completed)
       const { error: deleteErr } = await supabase
         .from('study_plan')
         .delete()
         .eq('student_id', user.id)
-        .eq('status', 'pending');
+        .eq('status', 'pending')
+        .gt('scheduled_date', today);
 
-      if (deleteErr) throw new Error('Failed to clear old pending plan: ' + deleteErr.message);
+      if (deleteErr) throw new Error('Failed to clear old plan: ' + deleteErr.message);
 
-      // STEP 5 — Insert regenerated plan
-      const { error: insertErr } = await supabase
-        .from('study_plan')
-        .insert(
-          newPlan.map(row => ({
-            student_id:      user.id,
-            day_number:      row.day_number,
-            scheduled_date:  row.scheduled_date,
-            chapter:         row.chapter,
-            subject:         row.subject,
-            class:           row.class || '',
-            reason:          row.reason,
-            estimated_hours: row.estimated_hours,
-            type:            row.type || 'new_chapter',
-            priority_score:  row.priority_score || 5,
-            status:          'pending',
-          }))
-        );
+      // STEP 5 — Insert regenerated plan in batches
+      const rows = newPlan.map(row => ({
+        student_id:      user.id,
+        day_number:      row.day_number,
+        scheduled_date:  row.scheduled_date,
+        chapter:         row.chapter,
+        subject:         row.subject,
+        class:           row.class || '',
+        reason:          row.reason,
+        estimated_hours: row.estimated_hours,
+        type:            row.type || 'new_chapter',
+        priority_score:  row.priority_score || 5,
+        status:          'pending',
+      }));
 
-      if (insertErr) throw new Error('Failed to save new plan: ' + insertErr.message);
+      for (let i = 0; i < rows.length; i += 50) {
+        const { error: insErr } = await supabase
+          .from('study_plan')
+          .insert(rows.slice(i, i + 50));
+        if (insErr) throw new Error('Insert failed: ' + insErr.message);
+      }
 
       // STEP 6 — Log to plan_chat
       const { error: chatErr } = await supabase.from('plan_chat').insert({

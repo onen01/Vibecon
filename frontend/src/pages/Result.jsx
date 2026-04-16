@@ -2,28 +2,25 @@ import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
-import { runRoadmapSuggestionAgent } from '@/lib/agents/roadmapSuggestionAgent';
+import { runAdaptivePlannerAgent } from '@/lib/agents/adaptivePlannerAgent';
 import { toast } from 'sonner';
-import { Loader2, CheckCircle2 } from 'lucide-react';
+import { Loader2, CheckCircle2, RotateCcw } from 'lucide-react';
 
 // ── helpers ────────────────────────────────────────────────────────────────
-
-const SCORE_LABELS = [
-  { max: 1, label: 'Needs more practice' },
-  { max: 3, label: 'Good progress!' },
-  { max: 4, label: 'Great work!' },
-  { max: 5, label: 'Excellent!' },
-];
-
-function scoreLabel(score) {
-  return SCORE_LABELS.find(s => score <= s.max)?.label || 'Excellent!';
-}
 
 function scoreColor(score, total) {
   const pct = total > 0 ? score / total : 0;
   if (pct < 0.4) return '#EF4444';
   if (pct < 0.8) return '#F59E0B';
   return '#22C55E';
+}
+
+function scoreLabel(score, total) {
+  const pct = total > 0 ? score / total : 0;
+  if (pct < 0.4) return 'Needs more practice';
+  if (pct < 0.8) return 'Good progress!';
+  if (pct < 1)   return 'Great work!';
+  return 'Perfect!';
 }
 
 // ── component ──────────────────────────────────────────────────────────────
@@ -38,18 +35,19 @@ export default function Result() {
     subject = '',
     score = 0,
     totalQuestions = 5,
+    masteryLevel,
+    masteryScore,
     weakConcepts = [],
     strongConcepts = [],
     encouragementMessage,
     tomorrowFocus,
     tomorrowReason,
-    decision,
   } = state || {};
 
   // Score count-up animation
   const [displayScore, setDisplayScore] = useState(0);
   useEffect(() => {
-    if (score === 0) return;
+    if (score === 0) { setDisplayScore(0); return; }
     let count = 0;
     const interval = setInterval(() => {
       count += 1;
@@ -59,107 +57,168 @@ export default function Result() {
     return () => clearInterval(interval);
   }, [score]);
 
-  // ── Roadmap suggestion state ───────────────────────────────────────────────
-
-  const [suggLoading,  setSuggLoading]  = useState(true);
-  const [suggestion,   setSuggestion]   = useState(null);   // { suggestion, hasChanges, changes[] }
-  const [upcomingPlan, setUpcomingPlan] = useState([]);
-  const [dismissed,    setDismissed]    = useState(false);
-  const [applying,     setApplying]     = useState(false);
+  // ── Roadmap regen state ────────────────────────────────────────────────────
+  // 'loading' → 'ready' → 'applying' → 'applied' → 'undoing'
+  // 'skipped' and null both hide the card
+  const [suggState,   setSuggState]   = useState('loading');
+  const [newPlanRows, setNewPlanRows] = useState([]);
+  const [planSummary, setPlanSummary] = useState('');
+  const [snapshot,    setSnapshot]    = useState([]); // for undo
 
   useEffect(() => {
-    if (!user || !chapter) { setSuggLoading(false); return; }
+    if (!user || !chapter) { setSuggState(null); return; }
 
-    async function loadAndSuggest() {
+    async function generateNewPlan() {
       try {
         const today = new Date().toISOString().split('T')[0];
 
-        const [{ data: planRows }, { data: profileData }] = await Promise.all([
+        const [
+          { data: masteryRows,  error: mErr },
+          { data: planRows,     error: pErr },
+          { data: profileData,  error: prErr },
+        ] = await Promise.all([
+          supabase
+            .from('chapter_mastery')
+            .select('chapter, subject, class, mastery_level, mastery_score')
+            .eq('student_id', user.id),
           supabase
             .from('study_plan')
-            .select('id, chapter, subject, class, scheduled_date, day_number, estimated_hours, type, status, reason')
-            .eq('student_id', user.id)
-            .eq('status', 'pending')
-            .gte('scheduled_date', today)
-            .order('scheduled_date', { ascending: true })
-            .limit(14),
+            .select('chapter, status')
+            .eq('student_id', user.id),
           supabase
             .from('profiles')
-            .select('exam_date')
+            .select('exam_date, hours_per_day')
             .eq('id', user.id)
             .single(),
         ]);
 
-        const upcoming = planRows || [];
-        setUpcomingPlan(upcoming);
+        if (mErr)  throw new Error('Could not load mastery: '  + mErr.message);
+        if (pErr)  throw new Error('Could not load plan: '     + pErr.message);
+        if (prErr) throw new Error('Could not load profile: '  + prErr.message);
 
-        const result = await runRoadmapSuggestionAgent({
-          chapter,
-          subject,
-          score,
-          totalQuestions,
-          weakConcepts,
-          examDate:     profileData?.exam_date || '',
-          upcomingPlan: upcoming,
+        const completedChapters = (planRows || [])
+          .filter(r => r.status === 'completed')
+          .map(r => r.chapter);
+
+        console.log('[Result] Generating adaptive plan. chapters to regen:',
+          (masteryRows || []).length - completedChapters.length);
+
+        const result = await runAdaptivePlannerAgent({
+          masteryRows:        masteryRows || [],
+          completedChapters,
+          examDate:           profileData?.exam_date || '',
+          hoursPerDay:        profileData?.hours_per_day || 2,
         });
 
-        setSuggestion(result);
-      } catch {
-        setSuggestion(null);
-      } finally {
-        setSuggLoading(false);
+        if (!result?.plan?.length) throw new Error('Empty plan returned');
+
+        setNewPlanRows(result.plan);
+        setPlanSummary(result.summary || '');
+        setSuggState('ready');
+      } catch (err) {
+        console.error('[Result] Plan generation failed:', err.message);
+        setSuggState(null); // hide gracefully
       }
     }
 
-    loadAndSuggest();
+    generateNewPlan();
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Accept changes ────────────────────────────────────────────────────────
+  // ── Accept ────────────────────────────────────────────────────────────────
 
   async function handleAccept() {
-    if (!suggestion?.changes?.length) { setDismissed(true); return; }
-    setApplying(true);
+    if (!newPlanRows.length) { setSuggState('skipped'); return; }
+    setSuggState('applying');
+
     try {
       const today = new Date().toISOString().split('T')[0];
 
-      for (const change of suggestion.changes) {
-        if (change.type === 'reschedule') {
-          // Find the matching pending row by chapter name
-          const row = upcomingPlan.find(r => r.chapter === change.chapter);
-          if (row) {
-            await supabase
-              .from('study_plan')
-              .update({ scheduled_date: change.newDate })
-              .eq('id', row.id);
-          }
-        } else if (change.type === 'add_revision') {
-          // Insert a new revision session
-          const maxDay = upcomingPlan.reduce((m, r) => Math.max(m, r.day_number || 0), 0);
-          await supabase.from('study_plan').insert({
-            student_id:      user.id,
-            chapter:         change.chapter,
-            subject:         change.subject || subject,
-            day_number:      maxDay + 1,
-            scheduled_date:  change.date || today,
-            reason:          change.reason || 'Revision — needs more practice',
-            estimated_hours: 1,
-            type:            'revision',
-            status:          'pending',
-          });
-        }
+      // Save snapshot of current future pending rows (for undo)
+      const { data: snapshotRows, error: snapErr } = await supabase
+        .from('study_plan')
+        .select('*')
+        .eq('student_id', user.id)
+        .eq('status', 'pending')
+        .gt('scheduled_date', today);
+
+      if (snapErr) throw new Error('Could not save snapshot: ' + snapErr.message);
+      setSnapshot(snapshotRows || []);
+
+      // Delete future pending rows — keep today's row and completed rows
+      const { error: deleteErr } = await supabase
+        .from('study_plan')
+        .delete()
+        .eq('student_id', user.id)
+        .eq('status', 'pending')
+        .gt('scheduled_date', today);
+
+      if (deleteErr) throw new Error('Could not clear old plan: ' + deleteErr.message);
+
+      // Insert regenerated plan in batches of 50
+      const rows = newPlanRows.map(row => ({
+        student_id:      user.id,
+        day_number:      row.day_number,
+        scheduled_date:  row.scheduled_date,
+        chapter:         row.chapter,
+        subject:         row.subject,
+        class:           row.class || '',
+        reason:          row.reason,
+        estimated_hours: row.estimated_hours,
+        type:            row.type || 'new_chapter',
+        priority_score:  row.priority_score || 5,
+        status:          'pending',
+      }));
+
+      for (let i = 0; i < rows.length; i += 50) {
+        const { error: insErr } = await supabase
+          .from('study_plan')
+          .insert(rows.slice(i, i + 50));
+        if (insErr) throw new Error('Insert failed: ' + insErr.message);
       }
 
+      setSuggState('applied');
       toast.success('Roadmap updated!');
-      setDismissed(true);
-    } catch {
-      toast.error('Failed to update roadmap. Try again.');
-    } finally {
-      setApplying(false);
+    } catch (err) {
+      console.error('[Result] Accept failed:', err.message);
+      toast.error(err.message || 'Failed to update roadmap. Try again.');
+      setSuggState('ready');
+    }
+  }
+
+  // ── Undo ──────────────────────────────────────────────────────────────────
+
+  async function handleUndo() {
+    setSuggState('undoing');
+    try {
+      const today = new Date().toISOString().split('T')[0];
+
+      // Delete newly inserted plan
+      await supabase
+        .from('study_plan')
+        .delete()
+        .eq('student_id', user.id)
+        .eq('status', 'pending')
+        .gt('scheduled_date', today);
+
+      // Restore snapshot rows (strip id + created_at to avoid conflicts)
+      if (snapshot.length) {
+        const restoredRows = snapshot.map(({ id, created_at, ...rest }) => rest); // eslint-disable-line no-unused-vars
+        const { error: restoreErr } = await supabase
+          .from('study_plan')
+          .insert(restoredRows);
+        if (restoreErr) throw new Error('Restore failed: ' + restoreErr.message);
+      }
+
+      toast.success('Changes undone. Previous plan restored.');
+      setSuggState('skipped');
+    } catch (err) {
+      console.error('[Result] Undo failed:', err.message);
+      toast.error('Failed to undo. Check your roadmap.');
+      setSuggState('applied');
     }
   }
 
   const color = scoreColor(score, totalQuestions);
-  const showSuggestion = !dismissed && !suggLoading;
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -173,18 +232,18 @@ export default function Result() {
       >
         <p
           data-testid="score-number"
-          className="font-serif font-bold leading-none mb-2 transition-all duration-200"
+          className="font-serif font-bold leading-none mb-2"
           style={{ fontSize: '4rem', color }}
         >
           {displayScore}{' '}
           <span className="text-2xl text-ink-muted font-sans font-normal">/ {totalQuestions}</span>
         </p>
-        <p
-          data-testid="score-label"
-          className="text-base font-sans font-semibold text-ink"
-        >
-          {scoreLabel(score)}
+        <p className="text-base font-sans font-semibold text-ink">
+          {scoreLabel(score, totalQuestions)}
         </p>
+        {chapter && (
+          <p className="text-xs font-sans text-ink-muted mt-1">{subject} · {chapter}</p>
+        )}
       </div>
 
       {/* ── Encouragement ── */}
@@ -194,9 +253,7 @@ export default function Result() {
           className="rounded-2xl px-6 py-5 border"
           style={{ backgroundColor: '#FDF9F7', borderColor: '#E6B8A2' }}
         >
-          <p className="text-sm font-sans text-ink leading-relaxed">
-            {encouragementMessage}
-          </p>
+          <p className="text-sm font-sans text-ink leading-relaxed">{encouragementMessage}</p>
         </div>
       )}
 
@@ -208,11 +265,8 @@ export default function Result() {
           </p>
           <div className="flex flex-wrap gap-2">
             {strongConcepts.map((c, i) => (
-              <span
-                key={i}
-                className="px-3 py-1.5 rounded-full text-xs font-sans font-medium"
-                style={{ backgroundColor: '#DCFCE7', color: '#14532D' }}
-              >
+              <span key={i} className="px-3 py-1.5 rounded-full text-xs font-sans font-medium"
+                style={{ backgroundColor: '#DCFCE7', color: '#14532D' }}>
                 {c}
               </span>
             ))}
@@ -228,11 +282,8 @@ export default function Result() {
           </p>
           <div className="flex flex-wrap gap-2">
             {weakConcepts.map((c, i) => (
-              <span
-                key={i}
-                className="px-3 py-1.5 rounded-full text-xs font-sans font-medium"
-                style={{ backgroundColor: '#FEF3C7', color: '#92400E' }}
-              >
+              <span key={i} className="px-3 py-1.5 rounded-full text-xs font-sans font-medium"
+                style={{ backgroundColor: '#FEF3C7', color: '#92400E' }}>
                 {c}
               </span>
             ))}
@@ -240,16 +291,14 @@ export default function Result() {
         </div>
       )}
 
-      {/* ── Tomorrow box ── */}
+      {/* ── Tomorrow ── */}
       {tomorrowFocus && (
         <div
           data-testid="tomorrow-box"
           className="bg-white border border-stone-150 rounded-2xl p-5 shadow-sm"
         >
-          <p
-            className="text-[10px] font-sans uppercase tracking-[0.22em] font-semibold mb-2"
-            style={{ color: '#C85A32' }}
-          >
+          <p className="text-[10px] font-sans uppercase tracking-[0.22em] font-semibold mb-2"
+            style={{ color: '#C85A32' }}>
             TOMORROW
           </p>
           <p className="text-base font-sans font-bold text-ink mb-1">{tomorrowFocus}</p>
@@ -259,73 +308,112 @@ export default function Result() {
         </div>
       )}
 
-      {/* ── Roadmap suggestion (loading skeleton) ── */}
-      {suggLoading && (
+      {/* ── Roadmap regen section ── */}
+
+      {/* Loading skeleton */}
+      {suggState === 'loading' && (
         <div
           data-testid="suggestion-loading"
-          className="bg-white border border-stone-150 rounded-2xl p-5 shadow-sm animate-pulse"
+          className="bg-white border border-stone-150 rounded-2xl p-5 shadow-sm"
         >
-          <div className="h-3 w-36 bg-stone-150 rounded mb-3" />
-          <div className="h-3 w-full bg-stone-150 rounded mb-2" />
-          <div className="h-3 w-4/5 bg-stone-150 rounded mb-4" />
-          <div className="h-9 w-full bg-stone-150 rounded-xl" />
+          <div className="flex items-center gap-2 mb-3">
+            <Loader2 size={14} className="animate-spin text-brand-400" />
+            <p className="text-xs font-sans text-ink-muted">Regenerating your roadmap...</p>
+          </div>
+          <div className="space-y-2 animate-pulse">
+            <div className="h-3 w-3/4 bg-stone-100 rounded" />
+            <div className="h-3 w-full bg-stone-100 rounded" />
+            <div className="h-3 w-2/3 bg-stone-100 rounded" />
+          </div>
         </div>
       )}
 
-      {/* ── Roadmap suggestion card ── */}
-      {showSuggestion && suggestion && (
+      {/* Suggestion ready — show and await approval */}
+      {suggState === 'ready' && (
         <div
           data-testid="roadmap-suggestion-card"
           className="bg-white border border-stone-150 rounded-2xl p-5 shadow-sm animate-fade-in"
         >
-          <p
-            className="text-[10px] font-sans uppercase tracking-[0.22em] font-semibold mb-3"
-            style={{ color: '#C85A32' }}
-          >
-            Suggested Plan Update
+          <p className="text-[10px] font-sans uppercase tracking-[0.22em] font-semibold mb-3"
+            style={{ color: '#C85A32' }}>
+            Updated Roadmap Ready
           </p>
-          <p className="text-sm font-sans text-ink leading-relaxed mb-5">
-            {suggestion.suggestion}
-          </p>
-
-          {suggestion.hasChanges ? (
-            <div className="space-y-2.5">
-              <button
-                data-testid="accept-changes-btn"
-                onClick={handleAccept}
-                disabled={applying}
-                className="w-full py-3.5 rounded-2xl text-sm font-sans font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-60 transition-opacity"
-                style={{ backgroundColor: '#C85A32' }}
-              >
-                {applying ? (
-                  <><Loader2 size={14} className="animate-spin" /> Applying...</>
-                ) : (
-                  <><CheckCircle2 size={15} /> Accept Changes</>
-                )}
-              </button>
-              <button
-                data-testid="skip-suggestion-btn"
-                onClick={() => setDismissed(true)}
-                disabled={applying}
-                className="w-full py-2 text-sm font-sans text-ink-muted hover:text-ink transition-colors"
-              >
-                Skip for now
-              </button>
-            </div>
-          ) : (
+          <p className="text-sm font-sans text-ink leading-relaxed mb-5">{planSummary}</p>
+          <div className="space-y-2.5">
+            <button
+              data-testid="accept-changes-btn"
+              onClick={handleAccept}
+              className="w-full py-3.5 rounded-2xl text-sm font-sans font-semibold text-white flex items-center justify-center gap-2"
+              style={{ backgroundColor: '#C85A32' }}
+            >
+              <CheckCircle2 size={15} /> Accept Changes
+            </button>
             <button
               data-testid="skip-suggestion-btn"
-              onClick={() => setDismissed(true)}
+              onClick={() => setSuggState('skipped')}
               className="w-full py-2 text-sm font-sans text-ink-muted hover:text-ink transition-colors"
             >
-              Got it
+              Skip for now
             </button>
-          )}
+          </div>
+        </div>
+      )}
+
+      {/* Applying */}
+      {suggState === 'applying' && (
+        <div
+          data-testid="suggestion-applying"
+          className="bg-white border border-stone-150 rounded-2xl p-5 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <Loader2 size={18} className="animate-spin text-brand-400 shrink-0" />
+            <div>
+              <p className="text-sm font-sans font-semibold text-ink">Saving your new roadmap...</p>
+              <p className="text-xs font-sans text-ink-muted mt-0.5">Updating {newPlanRows.length} sessions</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Applied — show what changed + undo option */}
+      {(suggState === 'applied' || suggState === 'undoing') && (
+        <div
+          data-testid="roadmap-applied-card"
+          className="bg-white border border-stone-150 rounded-2xl p-5 shadow-sm animate-fade-in"
+        >
+          <p className="text-[10px] font-sans uppercase tracking-[0.22em] font-semibold mb-3"
+            style={{ color: '#22C55E' }}>
+            Roadmap Updated
+          </p>
+          <p className="text-sm font-sans text-ink leading-relaxed mb-5">{planSummary}</p>
+          <div className="space-y-2.5">
+            <button
+              data-testid="looks-good-btn"
+              onClick={() => setSuggState('skipped')}
+              disabled={suggState === 'undoing'}
+              className="w-full py-3.5 rounded-2xl text-sm font-sans font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-50"
+              style={{ backgroundColor: '#C85A32' }}
+            >
+              <CheckCircle2 size={15} /> Looks good
+            </button>
+            <button
+              data-testid="undo-changes-btn"
+              onClick={handleUndo}
+              disabled={suggState === 'undoing'}
+              className="w-full py-2.5 text-sm font-sans text-ink-muted hover:text-ink flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            >
+              {suggState === 'undoing' ? (
+                <><Loader2 size={13} className="animate-spin" /> Restoring...</>
+              ) : (
+                <><RotateCcw size={13} /> Undo changes</>
+              )}
+            </button>
+          </div>
         </div>
       )}
 
       {/* ── Nav buttons ── */}
-      <div className="space-y-3">
+      <div className="space-y-3 pt-2">
         <button
           data-testid="btn-roadmap"
           onClick={() => navigate('/roadmap')}

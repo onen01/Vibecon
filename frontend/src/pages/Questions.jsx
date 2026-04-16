@@ -26,7 +26,20 @@ function optionText(q, label) {
   return q[`option${label}`];
 }
 
-// ── component ──────────────────────────────────────────────────────────────
+// ── Deterministic mastery scoring (5/5=90, 4/5=80 … 0/5=10) ──────────────
+
+const SCORE_TO_MASTERY = {
+  5: { level: 'strong',   score: 90 },
+  4: { level: 'strong',   score: 80 },
+  3: { level: 'moderate', score: 65 },
+  2: { level: 'weak',     score: 40 },
+  1: { level: 'weak',     score: 25 },
+  0: { level: 'gap',      score: 10 },
+};
+
+function getMastery(correctCount) {
+  return SCORE_TO_MASTERY[correctCount] ?? SCORE_TO_MASTERY[0];
+}
 
 export default function Questions() {
   const { user }   = useAuth();
@@ -154,10 +167,15 @@ export default function Questions() {
   async function finishSession(allAnswers) {
     setPhase('finishing');
     try {
-      const score = allAnswers.filter(a => a.isCorrect).length;
-      const today = new Date().toISOString().split('T')[0];
+      const score        = allAnswers.filter(a => a.isCorrect).length;
+      const today        = new Date().toISOString().split('T')[0];
 
-      // 1. Adaptive engine
+      // Deterministic mastery — never AI-decided
+      const mastery      = getMastery(score);
+      const newMasteryLevel = mastery.level;
+      const newMasteryScore = mastery.score;
+
+      // 1. Adaptive engine (coaching feedback only — concepts, encouragement)
       console.log('[Questions] Calling adaptive engine. score:', score);
       const adaptiveResult = await runAdaptiveEngine(
         chapter, subject, allAnswers, { masteryLevel, mode }
@@ -178,8 +196,7 @@ export default function Questions() {
         session_date:          today,
       });
 
-      // 3. Upsert chapter_mastery — one row per chapter, always latest score
-      //    Fetch existing attempts first so we can increment
+      // 3. Upsert chapter_mastery — deterministic scoring, one row per chapter
       const { data: existing } = await supabase
         .from('chapter_mastery')
         .select('attempts')
@@ -193,8 +210,8 @@ export default function Questions() {
           student_id:    user.id,
           chapter,
           subject,
-          mastery_level: adaptiveResult.masteryUpdate,
-          mastery_score: adaptiveResult.masteryScore,
+          mastery_level: newMasteryLevel,
+          mastery_score: newMasteryScore,
           attempts:      (existing?.attempts || 0) + 1,
           last_studied:  today,
         }, { onConflict: 'student_id,chapter' });
@@ -207,19 +224,19 @@ export default function Questions() {
           .eq('id', taskId);
       }
 
-      // 5. Clear localStorage — backend is now source of truth
+      // 5. Clear localStorage
       clearSession();
-      console.log('[Questions] localStorage cleared — session saved to backend');
+      console.log('[Questions] Session saved. mastery:', newMasteryLevel, '/', newMasteryScore);
 
-      // 6. Navigate to result
+      // 6. Navigate to result — pass mastery so Result can trigger roadmap regen
       navigate('/result', {
         state: {
           chapter,
           subject,
           score,
           totalQuestions:       questions.length,
-          masteryScore:         adaptiveResult.masteryScore,
-          masteryUpdate:        adaptiveResult.masteryUpdate,
+          masteryLevel:         newMasteryLevel,
+          masteryScore:         newMasteryScore,
           specificStruggle:     adaptiveResult.specificStruggle,
           strongConcepts:       adaptiveResult.strongConcepts || [],
           weakConcepts:         adaptiveResult.weakConcepts || [],
