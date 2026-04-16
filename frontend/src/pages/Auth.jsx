@@ -37,9 +37,9 @@ export default function Auth() {
         <div className="w-full max-w-[400px]">
           {/* Logo / brand */}
           <div className="mb-8 text-center">
-            <p className="text-xs font-sans uppercase tracking-[0.2em] font-semibold text-brand-500 mb-2">
+            <a href="/" className="text-xs decoration-none font-sans uppercase tracking-[0.2em] font-semibold text-brand-500 mb-2">
               ADAPTIQ
-            </p>
+            </a>
             <h1 className="text-3xl font-serif text-ink">
               {tab === 'signup' ? 'Create your account' : 'Welcome back'}
             </h1>
