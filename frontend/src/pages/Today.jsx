@@ -230,12 +230,15 @@ export default function Today() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
 
-      {/* ── Top bar ── */}
-      <div className="flex items-center justify-between px-5 pt-5 pb-3">
-        <span className="text-base font-sans font-semibold text-ink tracking-wide">
-          Adapt<span className="text-brand-400">IQ</span>
-        </span>
-        <div data-testid="streak-display" className="flex items-center">
+      {/* ── Date + streak ── */}
+      <div className="flex items-center justify-between px-5 pt-5 pb-4">
+        <p
+          data-testid="today-date"
+          className="text-xs font-sans font-semibold tracking-[0.18em] text-ink-muted"
+        >
+          {formatDate()}
+        </p>
+        <div data-testid="streak-display">
           {streak > 0 ? (
             <span className="text-sm font-sans font-medium text-ink">
               🔥 {streak} day{streak !== 1 ? 's' : ''}
@@ -244,16 +247,6 @@ export default function Today() {
             <span className="text-xs font-sans text-ink-muted">Start your streak today</span>
           )}
         </div>
-      </div>
-
-      {/* ── Date ── */}
-      <div className="px-5 pb-4">
-        <p
-          data-testid="today-date"
-          className="text-xs font-sans font-semibold tracking-[0.18em] text-ink-muted"
-        >
-          {formatDate()}
-        </p>
       </div>
 
       {/* ── No task state ── */}

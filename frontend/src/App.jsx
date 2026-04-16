@@ -23,16 +23,16 @@ function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
 
-          {/* Onboarding — protected, no app navbar */}
-          <Route path="/onboarding/step1" element={<ProtectedRoute><OnboardingStep1 /></ProtectedRoute>} />
-          <Route path="/onboarding/step2" element={<ProtectedRoute><OnboardingStep2 /></ProtectedRoute>} />
-          <Route path="/onboarding/step3" element={<ProtectedRoute><OnboardingStep3 /></ProtectedRoute>} />
+          {/* Onboarding — protected + navbar */}
+          <Route path="/onboarding/step1" element={<ProtectedRoute><AppLayout><OnboardingStep1 /></AppLayout></ProtectedRoute>} />
+          <Route path="/onboarding/step2" element={<ProtectedRoute><AppLayout><OnboardingStep2 /></AppLayout></ProtectedRoute>} />
+          <Route path="/onboarding/step3" element={<ProtectedRoute><AppLayout><OnboardingStep3 /></AppLayout></ProtectedRoute>} />
 
-          {/* Today — protected, own layout (no AppLayout navbar) */}
-          <Route path="/today"     element={<ProtectedRoute><Today /></ProtectedRoute>} />
-          <Route path="/questions" element={<ProtectedRoute><Questions /></ProtectedRoute>} />
+          {/* Today — protected + navbar */}
+          <Route path="/today"     element={<ProtectedRoute><AppLayout><Today /></AppLayout></ProtectedRoute>} />
+          <Route path="/questions" element={<ProtectedRoute><AppLayout><Questions /></AppLayout></ProtectedRoute>} />
 
-          {/* App — protected + app navbar */}
+          {/* App — protected + navbar */}
           <Route path="/roadmap"  element={<ProtectedRoute><AppLayout><Roadmap /></AppLayout></ProtectedRoute>} />
           <Route path="/progress" element={<ProtectedRoute><AppLayout><Progress /></AppLayout></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><AppLayout><Settings /></AppLayout></ProtectedRoute>} />
