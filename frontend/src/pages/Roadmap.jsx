@@ -89,13 +89,13 @@ export default function Roadmap() {
     if (!user) return;
 
     Promise.all([
-      supabase.from('study_plan').select('*').eq('student_id', user.id).order('day_number', { ascending: true }),
+      supabase.from('study_plan').select('*').eq('student_id', user.id).order('scheduled_date', { ascending: true }),
       supabase.from('profiles').select('exam_date').eq('id', user.id).single(),
       supabase.from('chapter_mastery').select('chapter, mastery_level, mastery_score').eq('student_id', user.id),
       loadData('weightage'),
       loadData('prerequisites'),
     ]).then(([{ data: planData }, { data: profileData }, { data: masteryData }, wData, prereqData]) => {
-      setPlan(planData || []);
+      setPlan((planData || []).slice().sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date)));
       setProfile(profileData || {});
       setWeightageData(wData || {});
       setPrerequisites(prereqData || {});
