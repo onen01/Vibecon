@@ -1,7 +1,9 @@
 import runAgent from '../agent';
-import weightageData from '../../data/weightage.json';
+import { loadData } from '../dataLoader';
 
 export const runDiagnosticAgent = async (answers) => {
+  const weightageData = await loadData('weightage');
+
   const systemPrompt = `You are an expert JEE diagnostic evaluator.
 
 You will receive student answers to 20 diagnostic questions.

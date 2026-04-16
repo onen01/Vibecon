@@ -1,0 +1,41 @@
+{
+  "Physics": {
+    "System of Particles and Rotational Motion": ["Laws of Motion", "Work Energy and Power"],
+    "Gravitation": ["Laws of Motion"],
+    "Mechanical Properties of Fluids": ["Mechanical Properties of Solids"],
+    "Thermodynamics": ["Thermal Properties of Matter", "Kinetic Theory"],
+    "Oscillations": ["Laws of Motion", "Work Energy and Power"],
+    "Waves": ["Oscillations"],
+    "Electromagnetic Induction": ["Moving Charges and Magnetism", "Magnetism and Matter"],
+    "Alternating Current": ["Electromagnetic Induction", "Current Electricity"],
+    "Electromagnetic Waves": ["Alternating Current"],
+    "Wave Optics": ["Ray Optics and Optical Instruments", "Waves"],
+    "Dual Nature of Radiation and Matter": ["Electric Charges and Fields"],
+    "Atoms": ["Dual Nature of Radiation and Matter"],
+    "Nuclei": ["Atoms"],
+    "Semiconductor Electronics": ["Current Electricity"]
+  },
+  "Chemistry": {
+    "Electrochemistry": ["Redox Reactions", "Thermodynamics"],
+    "Chemical Kinetics": ["Thermodynamics", "Equilibrium"],
+    "Surface Chemistry": ["States of Matter"],
+    "Coordination Compounds": ["The d and f Block Elements", "Chemical Bonding and Molecular Structure"],
+    "Haloalkanes and Haloarenes": ["Organic Chemistry Basic Principles", "Hydrocarbons"],
+    "Alcohols Phenols and Ethers": ["Haloalkanes and Haloarenes"],
+    "Aldehydes Ketones and Carboxylic Acids": ["Alcohols Phenols and Ethers"],
+    "Amines": ["Organic Chemistry Basic Principles", "Hydrocarbons"],
+    "Biomolecules": ["Organic Chemistry Basic Principles"]
+  },
+  "Maths": {
+    "Inverse Trigonometric Functions": ["Trigonometric Functions", "Relations and Functions"],
+    "Determinants": ["Matrices"],
+    "Continuity and Differentiability": ["Limits and Derivatives", "Relations and Functions"],
+    "Application of Derivatives": ["Continuity and Differentiability"],
+    "Integrals": ["Limits and Derivatives", "Continuity and Differentiability"],
+    "Application of Integrals": ["Integrals"],
+    "Differential Equations": ["Integrals"],
+    "Three Dimensional Geometry": ["Vector Algebra", "Introduction to Three Dimensional Geometry"],
+    "Conic Sections": ["Straight Lines", "Relations and Functions"],
+    "Probability Part 2": ["Probability", "Permutations and Combinations"]
+  }
+}

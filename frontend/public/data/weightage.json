@@ -1,0 +1,755 @@
+{
+  "Physics": {
+    "Units and Measurements": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The dimensional formula of angular momentum is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["ML\u00b2T\u207b\u00b9", "ML\u207b\u00b9T\u207b\u00b2", "MLT\u207b\u00b2", "ML\u00b2T\u207b\u00b2"]
+    },
+    "Motion in a Straight Line": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "easy",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "A car starts from rest with acceleration 2 m/s\u00b2. The distance covered in the 5th second is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["8 m", "9 m", "10 m", "12 m"]
+    },
+    "Motion in a Plane": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "A ball is thrown at 30\u00b0 with speed 20 m/s (g=10 m/s\u00b2). The horizontal range is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["20 m", "20\u221a3 m", "40 m", "10\u221a3 m"]
+    },
+    "Laws of Motion": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Two blocks of 3 kg and 2 kg are connected over a frictionless pulley. Acceleration of the system (g=10 m/s\u00b2) is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["2 m/s\u00b2", "5 m/s\u00b2", "10 m/s\u00b2", "1 m/s\u00b2"]
+    },
+    "Work Energy and Power": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "A variable force F = 3x\u00b2 N acts on a particle. Work done from x=0 to x=2 m is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["6 J", "8 J", "12 J", "4 J"]
+    },
+    "System of Particles and Rotational Motion": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 4,
+      "diagnosticQuestion": "A solid cylinder rolls without slipping. The ratio of translational KE to total KE is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["1/3", "1/4", "2/3", "3/4"]
+    },
+    "Gravitation": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Escape velocity from Earth is v. From a planet with twice the radius and same density, it is",
+      "diagnosticAnswer": "D",
+      "diagnosticOptions": ["v/2", "v/\u221a2", "\u221a2 v", "2v"]
+    },
+    "Mechanical Properties of Solids": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Young\u2019s modulus of a wire is Y. If both length and radius are doubled, Young\u2019s modulus becomes",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Y", "2Y", "Y/2", "4Y"]
+    },
+    "Mechanical Properties of Fluids": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Water flows through a pipe of area A with velocity v. At area A/2, velocity is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["v/2", "v", "2v", "4v"]
+    },
+    "Thermal Properties of Matter": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The coefficient of linear expansion of a metal is \u03b1. Its coefficient of volume expansion is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["\u03b1", "3\u03b1", "2\u03b1", "\u03b1/3"]
+    },
+    "Thermodynamics": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "For an ideal gas undergoing isothermal expansion, which statement is correct?",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["Internal energy increases", "Work done equals heat absorbed", "Temperature increases", "Pressure increases"]
+    },
+    "Kinetic Theory": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "At constant volume, when temperature of an ideal gas is doubled, its pressure",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["Remains same", "Halves", "Doubles", "Quadruples"]
+    },
+    "Oscillations": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "A spring-mass system has period T. If mass is quadrupled and spring constant doubled, new period is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["T/2", "T\u221a2", "2T", "T/\u221a2"]
+    },
+    "Waves": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "A wave of frequency 100 Hz travels at 300 m/s. Its wavelength is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["0.5 m", "3 m", "30 m", "150 m"]
+    },
+    "Electric Charges and Fields": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Electric field due to an infinite line charge with linear charge density \u03bb at distance r is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["\u03bb/(2\u03c0\u03b5\u2080r)", "\u03bb/(4\u03c0\u03b5\u2080r\u00b2)", "\u03bb/(\u03c0\u03b5\u2080r)", "2\u03bb/(\u03c0\u03b5\u2080r)"]
+    },
+    "Electrostatic Potential and Capacitance": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "Three capacitors of 2 \u03bcF each are connected in parallel. Their equivalent capacitance is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["2/3 \u03bcF", "1 \u03bcF", "6 \u03bcF", "2 \u03bcF"]
+    },
+    "Current Electricity": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "A wire of resistance R is cut into 3 equal pieces connected in parallel. Equivalent resistance is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["R/9", "R/3", "3R", "9R"]
+    },
+    "Moving Charges and Magnetism": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "A charge q moves with velocity v perpendicular to magnetic field B. Radius of circular motion is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["qvB/m", "mv/(qB)", "qB/(mv)", "mv/q"]
+    },
+    "Magnetism and Matter": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The magnetic susceptibility of a diamagnetic material is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Small negative", "Small positive", "Large positive", "Zero"]
+    },
+    "Electromagnetic Induction": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 4,
+      "diagnosticQuestion": "A 100-turn coil of area 0.01 m\u00b2 is in a field changing at 2 T/s. The induced EMF is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["0.02 V", "0.2 V", "2 V", "20 V"]
+    },
+    "Alternating Current": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "In a series LCR circuit at resonance, the impedance equals",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["0", "R", "\u03c9L", "1/\u03c9C"]
+    },
+    "Electromagnetic Waves": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Which of the following has the highest frequency?",
+      "diagnosticAnswer": "D",
+      "diagnosticOptions": ["Radio waves", "Infrared waves", "Visible light", "Gamma rays"]
+    },
+    "Ray Optics and Optical Instruments": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "A concave mirror of focal length 20 cm has an object 30 cm in front. The image distance is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["-60 cm", "60 cm", "-30 cm", "30 cm"]
+    },
+    "Wave Optics": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "In Young\u2019s double slit, fringe width \u03b2 = \u03bbD/d. If D is doubled and d is halved, fringe width becomes",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["\u03b2/4", "2\u03b2", "4\u03b2", "\u03b2/2"]
+    },
+    "Dual Nature of Radiation and Matter": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Light of frequency \u03bd falls on a metal with work function W\u2080. Maximum KE of photoelectrons is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["h\u03bd - W\u2080", "h\u03bd + W\u2080", "W\u2080 - h\u03bd", "h\u03bd / W\u2080"]
+    },
+    "Atoms": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Ground state energy of hydrogen is -13.6 eV. Energy of photon emitted in n=3 to n=1 transition is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["10.2 eV", "12.09 eV", "13.6 eV", "1.51 eV"]
+    },
+    "Nuclei": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Half-life of a radioactive substance is 2 years. Fraction remaining after 6 years is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["1/4", "1/8", "1/6", "1/16"]
+    },
+    "Semiconductor Electronics": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "In a p-type semiconductor, the majority charge carriers are",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Holes", "Electrons", "Protons", "Neutrons"]
+    }
+  },
+  "Chemistry": {
+    "Some Basic Concepts of Chemistry": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The number of moles in 44 g of CO\u2082 (molar mass = 44 g/mol) is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["1 mol", "2 mol", "0.5 mol", "22.4 mol"]
+    },
+    "Structure of Atom": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The number of radial nodes in a 3p orbital is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["0", "1", "2", "3"]
+    },
+    "Classification of Elements and Periodicity": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Electronegativity increases across a period because",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Nuclear charge increases and atomic size decreases", "Atomic size increases", "Valence electrons decrease", "Ionization energy decreases"]
+    },
+    "Chemical Bonding and Molecular Structure": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The hybridization of the central atom in SF\u2086 is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["sp\u00b3", "sp\u00b3d", "sp\u00b3d\u00b2", "sp\u00b2"]
+    },
+    "States of Matter": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "At constant temperature, if pressure of an ideal gas is doubled, its volume",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["Doubles", "Halves", "Remains constant", "Increases 1.5 times"]
+    },
+    "Thermodynamics": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "For a spontaneous process at constant T and P, the criterion is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["\u0394H > 0", "\u0394G < 0", "\u0394S < 0", "\u0394H < 0"]
+    },
+    "Equilibrium": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "For N\u2082 + 3H\u2082 \u21cc 2NH\u2083, the relationship between Kp and Kc is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Kp = Kc(RT)^\u207b\u00b2", "Kp = Kc(RT)\u00b2", "Kp = Kc", "Kp = Kc/(RT)"]
+    },
+    "Redox Reactions": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The oxidation state of Mn in KMnO\u2084 is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["+4", "+6", "+7", "+5"]
+    },
+    "Hydrogen": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Heavy water (D\u2082O) has a boiling point compared to ordinary water that is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["Equal", "Higher", "Lower", "Variable"]
+    },
+    "The s-Block Elements": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Which alkali metal has the smallest atomic radius?",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Li", "Na", "K", "Cs"]
+    },
+    "The p-Block Elements": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Which of the following is the strongest reducing agent among Group 15 hydrides?",
+      "diagnosticAnswer": "D",
+      "diagnosticOptions": ["NH\u2083", "PH\u2083", "AsH\u2083", "BiH\u2083"]
+    },
+    "Organic Chemistry Basic Principles": {
+      "avgQuestionsPerYear": 3.0,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 4,
+      "diagnosticQuestion": "The IUPAC name of CH\u2083-CH(OH)-COOH is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["2-hydroxyethanoic acid", "2-hydroxypropanoic acid", "3-hydroxypropanoic acid", "2-methylhydroxyacid"]
+    },
+    "Hydrocarbons": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Reaction of benzene with Cl\u2082 in presence of anhydrous AlCl\u2083 is an example of",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Electrophilic substitution", "Nucleophilic substitution", "Addition reaction", "Free radical reaction"]
+    },
+    "Environmental Chemistry": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Which gas is primarily responsible for the greenhouse effect?",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["O\u2082", "CO\u2082", "N\u2082", "Ar"]
+    },
+    "The Solid State": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "An FCC unit cell has how many atoms per unit cell?",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["1", "2", "4", "8"]
+    },
+    "Solutions": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Which colligative property is most suitable for determining molecular weight of polymers?",
+      "diagnosticAnswer": "D",
+      "diagnosticOptions": ["Boiling point elevation", "Freezing point depression", "Vapour pressure lowering", "Osmotic pressure"]
+    },
+    "Electrochemistry": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "Standard cell potential for Zn-Cu cell (E\u00b0Zn\u00b2\u207a/Zn = -0.76V, E\u00b0Cu\u00b2\u207a/Cu = +0.34V) is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["0.42 V", "0.76 V", "1.10 V", "0.34 V"]
+    },
+    "Chemical Kinetics": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The half-life of a first-order reaction is 20 min. The rate constant k is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["0.0347 min\u207b\u00b9", "0.693 min\u207b\u00b9", "20 min\u207b\u00b9", "0.05 min\u207b\u00b9"]
+    },
+    "Surface Chemistry": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Physisorption differs from chemisorption because it involves",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Weak van der Waals forces", "Covalent bonds", "Ionic bonds", "Metallic bonds"]
+    },
+    "General Principles of Isolation of Elements": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "Roasting of sulfide ores converts them to",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["Carbonates", "Oxides", "Sulfates", "Hydroxides"]
+    },
+    "The p-Block Elements Part 2": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Which oxide of nitrogen is the anhydride of HNO\u2083?",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["NO", "NO\u2082", "N\u2082O\u2085", "N\u2082O\u2083"]
+    },
+    "The d and f Block Elements": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Which transition metal has the highest melting point?",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["Fe", "Ni", "W", "Cu"]
+    },
+    "Coordination Compounds": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 4,
+      "diagnosticQuestion": "The IUPAC name of [Pt(NH\u2083)\u2082Cl\u2082] is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Diamminedichloridoplatinum(II)", "Dichlorodiammineplatinum(II)", "Platinumdiamminedichloride", "Dichloridoplatinum(II)diamine"]
+    },
+    "Haloalkanes and Haloarenes": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Primary alkyl halides predominantly undergo nucleophilic substitution by which mechanism?",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["SN1", "SN2", "E1", "E2"]
+    },
+    "Alcohols Phenols and Ethers": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Which class of alcohol reacts fastest with Lucas reagent?",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["Primary", "Secondary", "Tertiary", "All react equally"]
+    },
+    "Aldehydes Ketones and Carboxylic Acids": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "Which reagent distinguishes an aldehyde from a ketone?",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["Tollens reagent", "HCN", "NaBH\u2084", "Grignard reagent"]
+    },
+    "Amines": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The correct order of basic strength in aqueous solution is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["NH\u2083 > CH\u2083NH\u2082 > (CH\u2083)\u2082NH", "(CH\u2083)\u2082NH > CH\u2083NH\u2082 > NH\u2083", "CH\u2083NH\u2082 > (CH\u2083)\u2082NH > NH\u2083", "(CH\u2083)\u2082NH > NH\u2083 > CH\u2083NH\u2082"]
+    },
+    "Biomolecules": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The monomer units of proteins are",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["Glucose", "Amino acids", "Fatty acids", "Nucleotides"]
+    }
+  },
+  "Maths": {
+    "Sets": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "If A = {1,2,3,4} and B = {2,4,6}, then A \u222a B is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["{2,4}", "{1,2,3,4,6}", "{1,3}", "{2,4,6}"]
+    },
+    "Relations and Functions": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The domain of f(x) = \u221a(4 - x\u00b2) is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["[0, 2]", "(-2, 2)", "[-2, 2]", "[-4, 4]"]
+    },
+    "Trigonometric Functions": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The value of sin 75\u00b0 is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["(\u221a6+\u221a2)/4", "(\u221a6-\u221a2)/4", "\u221a3/2", "(\u221a3+1)/2"]
+    },
+    "Principle of Mathematical Induction": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "In mathematical induction, after proving P(1), the induction step requires proving",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["P(n+1) is true for all n", "P(k) \u21d2 P(k+1)", "P(n) is true for n > 1", "P(n-1) is true"]
+    },
+    "Complex Numbers and Quadratic Equations": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The modulus of the complex number (3 + 4i) is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["3", "5", "4", "7"]
+    },
+    "Linear Inequalities": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The solution set of |x - 3| < 2 is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["x > 5 or x < 1", "x > 1", "1 < x < 5", "-5 < x < -1"]
+    },
+    "Permutations and Combinations": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The number of ways to choose 3 students from a group of 10 is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["120", "720", "360", "30"]
+    },
+    "Binomial Theorem": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "In the expansion of (1+x)^6, the middle term is the",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["3rd term", "4th term", "5th term", "6th term"]
+    },
+    "Sequences and Series": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Sum of first 10 terms of an AP with first term 2 and common difference 3 is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["145", "155", "170", "140"]
+    },
+    "Straight Lines": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The slope of the line joining (3, 2) and (5, 6) is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["1", "3", "2", "1/2"]
+    },
+    "Conic Sections": {
+      "avgQuestionsPerYear": 3.0,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The eccentricity of the ellipse x\u00b2/9 + y\u00b2/4 = 1 is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["\u221a5/9", "\u221a5/3", "2/3", "1/3"]
+    },
+    "Introduction to Three Dimensional Geometry": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The distance of the point (2, 3, 4) from the origin is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["5", "\u221a29", "\u221a13", "9"]
+    },
+    "Limits and Derivatives": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "lim(x\u21920) [sin(x)/x] equals",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["1", "0", "\u221e", "-1"]
+    },
+    "Statistics": {
+      "avgQuestionsPerYear": 0.5,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The mean of the first 5 natural numbers is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["2", "3", "4", "5"]
+    },
+    "Probability": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "Two dice are thrown. The probability that the sum equals 7 is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["5/36", "1/6", "7/36", "1/12"]
+    },
+    "Inverse Trigonometric Functions": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "medium",
+      "difficulty": "medium",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "The value of sin\u207b\u00b9(1/2) is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["\u03c0/6", "\u03c0/3", "\u03c0/4", "\u03c0/2"]
+    },
+    "Matrices": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "very_high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "If A is a 2\u00d73 matrix and B is a 3\u00d72 matrix, then the order of AB is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["3\u00d73", "2\u00d72", "2\u00d73", "3\u00d72"]
+    },
+    "Determinants": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "If |A| = 5 and A is a 2\u00d72 matrix, then |2A| equals",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["10", "25", "20", "40"]
+    },
+    "Continuity and Differentiability": {
+      "avgQuestionsPerYear": 2.0,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The derivative of sin(x\u00b2) with respect to x is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["2x sin(x\u00b2)", "2x cos(x\u00b2)", "cos(x\u00b2)", "2cos(x\u00b2)"]
+    },
+    "Application of Derivatives": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The minimum value of f(x) = x + 1/x for x > 0 is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["0", "1", "2", "1/2"]
+    },
+    "Integrals": {
+      "avgQuestionsPerYear": 3.0,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 4,
+      "diagnosticQuestion": "\u222b x e\u02e3 dx equals",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["xe\u02e3 - e\u02e3 + C", "xe\u02e3 + e\u02e3 + C", "e\u02e3 + C", "x\u00b2e\u02e3/2 + C"]
+    },
+    "Application of Integrals": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "hard",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The area enclosed between y = x\u00b2 and y = x is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["1/3", "1/6", "1/4", "1/2"]
+    },
+    "Differential Equations": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "The order of the differential equation d\u00b2y/dx\u00b2 + dy/dx = x\u00b2 is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["1", "2", "3", "0"]
+    },
+    "Vector Algebra": {
+      "avgQuestionsPerYear": 1.5,
+      "weightage": "high",
+      "difficulty": "medium",
+      "estimatedDays": 2,
+      "diagnosticQuestion": "If |a| = 3, |b| = 4 and a\u00b7b = 0, then |a + b| is",
+      "diagnosticAnswer": "C",
+      "diagnosticOptions": ["1", "3", "5", "7"]
+    },
+    "Three Dimensional Geometry": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "The angle between lines with direction ratios (1,1,1) and (1,-1,0) is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["90\u00b0", "60\u00b0", "45\u00b0", "30\u00b0"]
+    },
+    "Linear Programming": {
+      "avgQuestionsPerYear": 1.0,
+      "weightage": "low",
+      "difficulty": "easy",
+      "estimatedDays": 1,
+      "diagnosticQuestion": "In linear programming, the feasible region is",
+      "diagnosticAnswer": "A",
+      "diagnosticOptions": ["The region satisfying all constraints", "The optimal solution point", "The objective function", "The boundary of constraints"]
+    },
+    "Probability Part 2": {
+      "avgQuestionsPerYear": 2.5,
+      "weightage": "very_high",
+      "difficulty": "hard",
+      "estimatedDays": 3,
+      "diagnosticQuestion": "A bag has 3 red and 2 blue balls. Two balls are drawn without replacement. P(both red) is",
+      "diagnosticAnswer": "B",
+      "diagnosticOptions": ["1/2", "3/10", "9/25", "6/25"]
+    }
+  }
+}
