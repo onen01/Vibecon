@@ -164,7 +164,7 @@ export default function Questions() {
       );
       console.log('[Questions] Adaptive result:', JSON.stringify(adaptiveResult));
 
-      // 2. Save daily_sessions
+      // 2. Always INSERT a new daily_sessions row — multiple tests = multiple rows
       await supabase.from('daily_sessions').insert({
         student_id:            user.id,
         chapter,
@@ -178,15 +178,26 @@ export default function Questions() {
         session_date:          today,
       });
 
-      // 3. Update chapter_mastery
+      // 3. Upsert chapter_mastery — one row per chapter, always latest score
+      //    Fetch existing attempts first so we can increment
+      const { data: existing } = await supabase
+        .from('chapter_mastery')
+        .select('attempts')
+        .eq('student_id', user.id)
+        .eq('chapter', chapter)
+        .single();
+
       await supabase
         .from('chapter_mastery')
-        .update({
+        .upsert({
+          student_id:    user.id,
+          chapter,
+          subject,
           mastery_level: adaptiveResult.masteryUpdate,
           mastery_score: adaptiveResult.masteryScore,
-        })
-        .eq('student_id', user.id)
-        .eq('chapter', chapter);
+          attempts:      (existing?.attempts || 0) + 1,
+          last_studied:  today,
+        }, { onConflict: 'student_id,chapter' });
 
       // 4. Mark study_plan completed
       if (taskId) {
