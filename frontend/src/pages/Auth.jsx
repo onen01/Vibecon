@@ -120,11 +120,10 @@ function SignUpForm({ navigate }) {
 
     // Insert profile row
     if (data?.user) {
-      await supabase.from('profiles').insert({
+      await supabase.from('profiles').upsert({
         id: data.user.id,
         name,
-        created_at: new Date().toISOString(),
-      });
+      }, { onConflict: 'id' });
     }
 
     if (data?.session) {
@@ -237,7 +236,7 @@ function LoginForm({ navigate }) {
     setLoading(true);
     setError('');
 
-    const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
 
     if (loginError) {
       setError(loginError.message);
@@ -245,7 +244,18 @@ function LoginForm({ navigate }) {
       return;
     }
 
-    navigate('/today');
+    // Check diagnostic_complete to decide where to send the user
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('diagnostic_complete')
+      .eq('id', data.user.id)
+      .single();
+
+    if (profile?.diagnostic_complete) {
+      navigate('/today');
+    } else {
+      navigate('/onboarding/step1');
+    }
   }
 
   return (
