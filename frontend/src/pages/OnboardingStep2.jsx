@@ -205,10 +205,22 @@ export default function OnboardingStep2() {
 
       console.log('[Step2] Submit started.', finalAnswers.length, 'answers');
 
-      const [weightageData, prerequisites] = await Promise.all([
+      const [weightageData, prerequisites, syllabusData] = await Promise.all([
         loadData('weightage'),
         loadData('prerequisites'),
+        loadData('syllabus'),
       ]);
+
+      // Build chapter → class lookup from syllabus.json
+      const chapterClassMap = {};
+      for (const [subject, classes] of Object.entries(syllabusData)) {
+        for (const [cls, chapters] of Object.entries(classes)) {
+          const classNum = cls === 'Class 11' ? '11' : '12';
+          for (const chapter of chapters) {
+            chapterClassMap[chapter] = classNum;
+          }
+        }
+      }
 
       // 1. Diagnostic agent
       console.log('[Step2] Calling diagnostic agent...');
@@ -222,9 +234,10 @@ export default function OnboardingStep2() {
       for (const [subject, chapters] of Object.entries(heatmap)) {
         for (const [chapter, level] of Object.entries(chapters)) {
           masteryRows.push({
-            student_id: user.id,
+            student_id:   user.id,
             subject,
             chapter,
+            class:        chapterClassMap[chapter] || '11',
             mastery_level: level,
             mastery_score: MASTERY_SCORES[level] ?? 10,
           });
