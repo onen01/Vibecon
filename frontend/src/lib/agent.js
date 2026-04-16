@@ -16,7 +16,7 @@ const runAgent = async (systemPrompt, userInput) => {
     },
     body: JSON.stringify({
       model: 'claude-sonnet-4-20250514',
-      max_tokens: 2048,
+      max_tokens: 8192,
       system: systemPrompt,
       messages: [
         {

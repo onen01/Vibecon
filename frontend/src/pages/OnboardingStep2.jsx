@@ -13,7 +13,7 @@ const WEIGHTAGE_POINTS = { very_high: 4, high: 3, medium: 2, low: 1 };
 const SUBJECT_COUNTS = { Physics: 7, Chemistry: 6, Maths: 7 };
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 const TOTAL_Q = 20;
-const MASTERY_SCORES = { gap: 10, weak: 30, moderate: 60, strong: 85 };
+const MASTERY_SCORES = { gap: 10, weak: 35, moderate: 65, strong: 90 };
 const LOADING_MSGS = [
   'Analysing your answers...',
   'Mapping your knowledge gaps...',
@@ -137,17 +137,26 @@ export default function OnboardingStep2() {
     setError('');
 
     try {
+      console.log('[Step2] Submit started. Total answers:', finalAnswers.length);
+      console.log('[Step2] Answers:', JSON.stringify(finalAnswers));
+
       // Load data files
+      console.log('[Step2] Loading weightage + prerequisites JSON...');
       const [weightageData, prerequisites] = await Promise.all([
         loadData('weightage'),
         loadData('prerequisites'),
       ]);
+      console.log('[Step2] Data loaded. Subjects in weightage:', Object.keys(weightageData));
 
       // 1. Diagnostic agent → heatmap + subject scores
+      console.log('[Step2] Calling diagnostic agent...');
       const diagnosticResult = await runDiagnosticAgent(finalAnswers);
+      console.log('[Step2] Diagnostic result:', JSON.stringify(diagnosticResult));
       const { heatmap } = diagnosticResult;
+      if (!heatmap) throw new Error('Diagnostic agent returned no heatmap');
 
       // 2. Planner agent → day-by-day plan
+      console.log('[Step2] Calling planner agent. exam_date:', profile?.exam_date, 'hours:', profile?.hours_per_day);
       const planResult = await runPlannerAgent(
         heatmap,
         profile?.exam_date,
@@ -155,8 +164,11 @@ export default function OnboardingStep2() {
         profile?.hours_per_day || 4,
         prerequisites
       );
+      console.log('[Step2] Plan result. totalDays:', planResult.totalDays, 'plan entries:', planResult.plan?.length);
+      if (!planResult.plan || planResult.plan.length === 0) throw new Error('Planner agent returned empty plan');
 
       // 3. Save chapter_mastery rows
+      console.log('[Step2] Building chapter_mastery rows...');
       const masteryRows = [];
       for (const [subject, chapters] of Object.entries(heatmap)) {
         for (const [chapter, level] of Object.entries(chapters)) {
@@ -169,9 +181,12 @@ export default function OnboardingStep2() {
           });
         }
       }
-      await supabase
+      console.log('[Step2] Saving', masteryRows.length, 'chapter_mastery rows...');
+      const { error: masteryError } = await supabase
         .from('chapter_mastery')
         .upsert(masteryRows, { onConflict: 'student_id,chapter' });
+      if (masteryError) throw new Error('chapter_mastery save failed: ' + masteryError.message);
+      console.log('[Step2] chapter_mastery saved OK');
 
       // 4. Save study_plan rows
       const planRows = (planResult.plan || []).map(item => ({
@@ -187,20 +202,26 @@ export default function OnboardingStep2() {
         priority_score: item.priority_score,
         status: 'pending',
       }));
-      await supabase
+      console.log('[Step2] Saving', planRows.length, 'study_plan rows...');
+      const { error: planError } = await supabase
         .from('study_plan')
         .upsert(planRows, { onConflict: 'student_id,day_number' });
+      if (planError) throw new Error('study_plan save failed: ' + planError.message);
+      console.log('[Step2] study_plan saved OK');
 
       // 5. Mark diagnostic complete
-      await supabase
+      console.log('[Step2] Updating profile diagnostic_complete = true...');
+      const { error: profileError } = await supabase
         .from('profiles')
         .update({ diagnostic_complete: true })
         .eq('id', user.id);
+      if (profileError) throw new Error('profiles update failed: ' + profileError.message);
+      console.log('[Step2] Profile updated OK. Navigating to /onboarding/step3...');
 
       navigate('/onboarding/step3');
     } catch (err) {
-      console.error('Submit failed:', err);
-      setError('Something went wrong. Please try again.');
+      console.error('[Step2] Submit FAILED:', err.message, err);
+      setError('Something went wrong: ' + err.message + '. Check browser console for details.');
       setSubmitting(false);
     }
   }
